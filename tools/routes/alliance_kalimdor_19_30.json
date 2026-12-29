@@ -1,0 +1,45 @@
+{
+  "id": "alliance-kalimdor-19-30",
+  "name": "Night Elf 19-30: Ashenvale, Stonetalon, Wetlands, Duskwood",
+  "faction": "Alliance",
+  "race": "NightElf",
+  "class": "Hunter",
+  "zones": [
+    331,
+    406,
+    11,
+    10,
+    44
+  ],
+  "start": [
+    331,
+    36.6,
+    49.6
+  ],
+  "startLevel": 19,
+  "endLevel": 30,
+  "skipElite": true,
+  "phases": [
+    {
+      "zones": [
+        331,
+        406
+      ],
+      "until": 23
+    },
+    {
+      "zones": [
+        11,
+        44,
+        10
+      ],
+      "until": 30
+    }
+  ],
+  "bind": [
+    331,
+    36.99,
+    49.22,
+    "Astranaar"
+  ]
+}

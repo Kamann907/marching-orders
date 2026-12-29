@@ -1,0 +1,41 @@
+# What Forever has built and Classic's ground doesn't have, for tools/ways/nav.h: north, west, height, yards from the spot before (0: as far as it is)
+
+# the portal between Rut'theran Village and Darnassus
+way 1 portal
+8776.9 963.3 30 0
+9946.1 2611.3 1310 20
+
+# Thunder Bluff's two lifts (classic-db: Mesa Elevator); the wait counts
+way 1 lift
+-1308.4 185.3 65 0
+-1286.2 189.7 131 110
+
+way 1 lift
+-1028.0 -28.4 65 0
+-1037.3 -49.2 141 110
+
+# Stormwind Harbor: the pier of the ship to Auberdine, along the docks, up past the guards into the lane behind the cathedral (the guards' posts: QuestieDB)
+way 0 pier
+-8654.9 1344.1 2 0
+-8626.0 1305.9 2 0
+-8580.8 1217.3 2 0
+-8585.4 1118.3 2 0
+-8579.6 1069.6 2 0
+
+way 0 stairs
+-8579.6 1069.6 2 0
+-8547.2 1036.6 20 0
+-8529.8 1019.2 35 0
+-8500.9 994.9 50 0
+-8484.6 970.6 70 0
+-8525.2 956.7 85 0
+
+# Auberdine: the pier of the ship to Stormwind (the sentinels on it: QuestieDB)
+way 1 pier
+6547.4 943.9 5 0
+6529.9 885.0 5 0
+6508.1 819.5 5 0
+6490.6 773.6 5 0
+6473.1 721.2 5 0
+6442.6 623.0 5 0
+6420.7 570.6 5 0

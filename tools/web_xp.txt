@@ -1,0 +1,348 @@
+# What quests pay by guides and the wiki, dungeon bonus included (research of Dec 28, 2026: research/findings, where the links are).
+# Our own recorder wins (seen_xp.txt); used for dungeon quests, and for others only where the data has no XP.  id, XP  # name, how sure
+17 6050 # Uldaman Reagent Run, yes
+167 1550 # Oh Brother..., likely
+168 1350 # Collecting Memories, likely
+378 5800 # The Fury Runs Deep, likely
+704 5000 # Agmond's Fate, yes
+709 6150 # Solution to Doom, yes
+722 5500 # Amulet of Secrets, likely
+838 560 # Scholomance, likely
+914 4300 # Leaders of the Fang, likely
+959 2650 # Trouble at the Docks, likely
+962 3300 # Serpentbloom, likely
+964 4500 # Skeletal Fragments, likely
+1013 5600 # The Book of Ur, likely
+1014 8850 # Arugal Must Die, likely
+1048 12250 # Into The Scarlet Monastery, likely
+1049 8450 # Compendium of the Fallen, likely
+1050 8900 # Mythology of the Titans, likely
+1051 3300 # Vorrel's Revenge, likely
+1053 15300 # In the Name of the Light, likely
+1098 5350 # Deathstalkers in Shadowfang, likely
+1101 7950 # The Crone of the Kraul, likely
+1102 8500 # A Vengeful Fate, likely
+1109 6950 # Going, Going, Guano!, likely
+1113 7850 # Hearts of Zeal, likely
+1139 10250 # The Lost Tablets of Will, yes
+1142 7250 # Mortality Wanes, likely
+1144 7250 # Willix the Importer, likely
+1160 5000 # Test of Lore, likely
+1221 5000 # Blueleaf Tubers, likely
+1360 6300 # Reclaimed Treasures, yes
+1445 10600 # The Temple of Atal'Hakkar, yes
+1446 12750 # Jammal'an the Prophet, yes
+1475 13850 # Into The Temple of Atal'Hakkar, yes
+1486 3100 # Deviate Hides, likely
+1487 4000 # Deviate Eradication, likely
+1491 2650 # Smart Drinks, likely
+2198 5800 # The Shattered Necklace, yes
+2199 2450 # Lore for a Price, likely
+2201 6300 # Find the Gems, likely
+2202 6750 # Uldaman Reagent Run, yes
+2204 1650 # Restoring the Necklace, likely
+2240 6850 # The Hidden Chamber, yes
+2279 5250 # The Platinum Discs, likely
+2280 5250 # The Platinum Discs, likely
+2283 4800 # Necklace Recovery, likely
+2338 350 # Translating the Journal, likely
+2339 7300 # Find the Gems and Power Source, likely
+2340 1850 # Deliver the Gems, likely
+2341 5600 # Necklace Recovery, Take 3, likely
+2342 7000 # Reclaimed Treasures, yes
+2361 5600 # Restoring the Necklace, likely
+2418 3500 # Power Stones, yes
+2768 12600 # Divino-matic Rod, likely
+2770 14200 # Gahz'rilla, likely
+2841 8200 # Rig Wars, likely
+2846 12100 # Tiara of the Deep, likely
+2865 7800 # Scarab Shells, likely
+2904 5800 # A Fine Mess, likely
+2930 6550 # Data Rescue, likely
+2936 9700 # The Spider God, likely
+2945 6400 # Grime-Encrusted Ring, likely
+2947 4850 # Return of the Ring, likely
+2949 6400 # Return of the Ring, likely
+2952 2450 # The Sparklematic 5200!, likely
+2962 4400 # The Only Cure is More Green Glow, likely
+2991 10500 # Nekrum's Medallion, likely
+3042 7800 # Troll Temper, likely
+3341 9050 # Bring the End, likely
+3369 2000 # In Nightmares, likely
+3370 2000 # In Nightmares, likely
+3373 5450 # The Essence of Eranikus, yes
+3446 9550 # Into the Depths, likely
+3447 11900 # Secret of the Circle, yes
+3523 675 # Scourge of the Downs, likely
+3525 10100 # Extinguishing the Idol, likely
+3527 10500 # The Prophecy of Mosh'aru, likely
+3528 15400 # The God Hakkar, yes
+3636 10200 # Bring the Light, likely
+3801 500 # Dark Iron Legacy, likely
+3802 9450 # Dark Iron Legacy, likely
+3906 5100 # Disharmony of Flame, likely
+3907 13505 # Disharmony of Fire, likely
+3981 9450 # Commander Gor'shak, likely
+3982 10100 # What Is Going On?, likely
+4001 12600 # What Is Going On?, likely
+4002 550 # The Eastern Kingdoms, likely
+4022 5450 # A Taste of Flame, likely
+4023 5450 # A Taste of Flame, likely
+4024 11450 # A Taste of Flame, likely
+4063 12400 # The Rise of the Machines, likely
+4081 9950 # KILL ON SIGHT: Dark Iron Dwarves, likely
+4082 10650 # KILL ON SIGHT: High Ranking Dark Iron Officials, likely
+4083 5650 # The Spectral Chalice, likely
+4123 10450 # The Heart of the Mountain, likely
+4126 14800 # Hurley Blackbreath, likely
+4132 15500 # Operation: Death to Angerforge, likely
+4134 11300 # Lost Thunderbrew Recipe, yes
+4136 5550 # Ribbly Screwspigot, likely
+4143 9950 # Haze of Evil, likely
+4146 9200 # Zapper Fuel, likely
+4201 10900 # The Love Potion, likely
+4241 11450 # Marshal Windsor, likely
+4242 9800 # Abandoned Hope, likely
+4262 5100 # Overmaster Pyron, likely
+4263 10450 # Incendius!, likely
+4264 11150 # A Crumpled Up Note, likely
+4282 11150 # A Shred of Hope, likely
+4286 10450 # The Good Stuff, likely
+4322 13950 # Jail Break!, likely
+4341 11500 # Kharan Mighthammer, likely
+4342 2900 # Kharan's Tale, likely
+4361 6400 # The Bearer of Bad News, likely
+4362 16900 # The Fate of the Kingdom, likely
+4363 20250 # The Princess's Surprise, likely
+4605 2450 # The Sparklematic 5200!, likely
+4771 23650 # Dawn's Gambit, likely
+5212 14500 # The Flesh Does Not Lie, likely
+5213 6600 # The Active Agent, likely
+5214 17450 # The Great Ezra Grimm, likely
+5243 14500 # Houses of the Holy, likely
+5251 17450 # The Archivist, likely
+5282 17450 # The Restless Souls, likely
+5341 15700 # Barov Family Fortune, likely
+5342 8300 # The Last Barov, likely
+5343 15700 # Barov Family Fortune, likely
+5344 8300 # The Last Barov, likely
+5382 15700 # Doctor Theolen Krastinov, the Butcher, likely
+5384 19700 # Kirtonos the Herald, likely
+5466 23650 # The Lich, Ras Frostwhisper, likely
+5505 9950 # The Key to Scholomance, likely
+5511 9950 # The Key to Scholomance, likely
+5514 600 # Mold Rhymes With..., likely
+5515 15700 # Krastinov's Bag of Horrors, likely
+5518 17650 # The Gordok Ogre Suit, likely
+5526 22200 # Shards of the Felvine, likely
+5529 14750 # Plagued Hatchlings, likely
+5531 1650 # Betina Bigglezink, likely
+5533 560 # Scholomance, likely
+5537 4500 # Skeletal Fragments, likely
+5538 600 # Mold Rhymes With..., likely
+5723 2150 # Testing an Enemy's Strength, likely
+5724 2950 # Returning the Lost Satchel, likely
+5725 2950 # The Power to Destroy..., likely
+5728 2350 # Hidden Enemies, likely
+5761 2350 # Slaying the Beast, likely
+5801 4500 # Fire Plume Forged, likely
+5802 4500 # Fire Plume Forged, likely
+5803 4950 # Araj's Scarab, likely
+5804 4950 # Araj's Scarab, likely
+5848 13850 # Of Love and Family, likely
+6521 7350 # An Unholy Alliance, yes
+6522 5900 # An Unholy Alliance, yes
+6626 8200 # A Host of Evil, likely
+6981 5150 # The Glowing Shard, likely
+7028 10250 # Twisted Evils, likely
+7029 10250 # Vyletongue Corruption, likely
+7041 10250 # Vyletongue Corruption, likely
+7044 6650 # Legends of Maraudon, likely
+7046 11100 # The Scepter of Celebras, likely
+7064 11900 # Corruption of Earth and Seed, likely
+7065 11900 # Corruption of Earth and Seed, likely
+7066 11900 # Seed of Life, likely
+7067 10650 # The Pariah's Instructions, likely
+7068 6750 # Shadowshard Fragments, likely
+7070 6750 # Shadowshard Fragments, likely
+7201 10100 # The Last Element, yes
+7441 20750 # Pusillin and the Elder Azj'Tordin, likely
+7481 19700 # Elven Legends, likely
+7482 19700 # Elven Legends, likely
+7488 20200 # Lethtendris's Web, likely
+7489 20200 # Lethtendris's Web, likely
+7604 6600 # A Binding Contract, likely
+8232 12400 # The Green Drake, likely
+8236 12400 # The Azure Key, likely
+8253 12400 # Destroy Morphaz, likely
+8257 12400 # Blood of Morphaz, likely
+8413 12400 # Da Voodoo, likely
+8418 12400 # Forging the Mightstone, likely
+8422 12400 # Trolls of a Feather, likely
+8425 12400 # Voodoo Feathers, likely
+9015 6600 # The Challenge, likely
+9053 12400 # A Better Ingredient, likely
+80455 11800 # Biding Our Time, yes
+81790 6550 # Materials of Significance, likely
+81885 6550 # The Ritual, likely
+82084 3900 # A Lesson in Literacy, likely
+82135 6550 # The Price of Hope, likely
+84147 6600 # An Earnest Proposition, yes
+84148 6600 # An Earnest Proposition, yes
+84149 6600 # An Earnest Proposition, yes
+84150 6600 # An Earnest Proposition, yes
+84151 6600 # An Earnest Proposition, yes
+84153 6600 # An Earnest Proposition, yes
+84154 6600 # An Earnest Proposition, yes
+84163 9950 # Just Compensation, yes
+84164 9950 # Just Compensation, yes
+84165 9950 # Just Compensation, yes
+84166 9950 # Just Compensation, yes
+84167 9950 # Just Compensation, yes
+84168 9950 # Just Compensation, yes
+84169 9950 # Just Compensation, yes
+84170 9950 # Just Compensation, yes
+84172 9950 # Just Compensation, yes
+84176 9950 # Just Compensation, yes
+84177 9950 # Just Compensation, yes
+84179 9950 # Anthion's Parting Words, likely
+84180 9950 # Anthion's Parting Words, likely
+84181 9950 # Anthion's Parting Words, likely
+84182 9950 # Anthion's Parting Words, likely
+84183 9950 # Anthion's Parting Words, likely
+84184 9950 # Anthion's Parting Words, likely
+84185 9950 # Anthion's Parting Words, likely
+84186 9950 # Anthion's Parting Words, likely
+84187 9950 # Anthion's Parting Words, likely
+84188 9950 # Anthion's Parting Words, likely
+84189 9950 # Anthion's Parting Words, likely
+84190 9950 # Anthion's Parting Words, likely
+84191 9950 # Anthion's Parting Words, likely
+84192 9950 # Anthion's Parting Words, likely
+84193 9950 # Anthion's Parting Words, likely
+84194 9950 # Anthion's Parting Words, likely
+84195 1650 # Saving the Best for Last, likely
+84196 1650 # Saving the Best for Last, likely
+84197 1650 # Saving the Best for Last, likely
+84198 1650 # Saving the Best for Last, likely
+84199 1650 # Saving the Best for Last, likely
+84200 1650 # Saving the Best for Last, likely
+84201 1650 # Saving the Best for Last, likely
+84202 1650 # Saving the Best for Last, likely
+84203 1650 # Saving the Best for Last, likely
+84204 1650 # Saving the Best for Last, likely
+84205 1650 # Saving the Best for Last, likely
+84206 1650 # Saving the Best for Last, likely
+84207 1650 # Saving the Best for Last, likely
+84208 1650 # Saving the Best for Last, likely
+84209 1650 # Saving the Best for Last, likely
+84210 1650 # Saving the Best for Last, likely
+92065 13200 # Blackmaw Reclamation, yes
+92066 11300 # The Twin Bears, yes
+92069 12400 # Claws That Rend, Tusks that Gore, yes
+92070 11300 # A Lost Memento, likely
+92343 11300 # Get to the Roots of It, yes
+92344 11300 # Get to the Roots of It, yes
+92401 4600 # A Frightened Request, likely
+92415 6200 # Remember That I Love You, yes
+92421 4600 # Light's Justice, likely
+92422 4600 # The Wrath of Rath'mael, yes
+92456 9400 # A Green Sample, likely
+92457 9400 # Starving Arcane, likely
+92458 9400 # Heart of Disruption, likely
+92489 9400 # Power Overwhelming, likely
+92753 2700 # Destruction in Deadmines, yes
+92819 675 # Destruction in Deadmines, likely
+93404 11100 # Rot and Regret, likely
+93604 10200 # Agamaggan's Blood, likely
+94968 11500 # Eye of Mugg, likely
+94972 11050 # Tome of Twilight, likely
+94973 3300 # Krol'dok Moulding, likely
+94974 3300 # Key Ingredients, likely
+94975 8200 # A Token of Vengeance, likely
+94980 3300 # Krol'dok Moulding, likely
+94981 3300 # Key Ingredients, likely
+94982 11500 # Eye of Mugg, likely
+94983 10200 # Twilight Mementos, likely
+94984 11050 # Tome of Twilight, likely
+94997 3450 # Lingering Essence, likely
+94998 3450 # Curios of Curiosity, likely
+95036 1750 # A Moon-Kissed Blade, likely
+95189 6200 # Crest of Lordaeron, likely
+95195 6200 # Bloodied Insignia, likely
+95204 5450 # Crest of Lordaeron, likely
+95216 5450 # The New Plague, likely
+95250 3900 # Abominable Creatures, likely
+95262 14400 # The Secret Prison, yes
+95263 2850 # Somber News, likely
+95264 1300 # Shaw Needs To Know, likely
+95309 12100 # No Orc Left Behind, yes
+95454 12100 # The Honor of the Kor'kron, likely
+95483 2400 # Thrall Needs to Know, likely
+95646 6150 # Horrors in the Highland, likely
+95647 4900 # Lost in the Thicket Things, likely
+95663 550 # Dragonmaw Rumors, likely
+95664 1400 # Elder Knowledge, likely
+95682 6950 # Open the Maw, likely
+95697 6950 # Changing Tastes, likely
+95737 1250 # Seeking Caitlin, likely
+95772 6150 # Songblade Search, likely
+95775 8450 # The Drowned City, likely
+95776 9500 # The Only Good Brinescale..., likely
+95787 8450 # Take Two With Water, likely
+95788 8450 # Magics of the Drowned City, likely
+95789 10450 # Shady Saltseers, likely
+95790 17650 # Digestible Research, likely
+95791 10450 # The Saltseer Captain, likely
+95795 6150 # Fallen in the Fen, likely
+95810 1250 # Lost Relic Carry, likely
+95924 17650 # Panic at the Digsite, likely
+95925 17650 # Mapping the Way Forward, likely
+95926 17650 # The Dark Crystal, likely
+95928 17650 # Crystalline Elements, likely
+96246 13200 # Blackmaw Pouches, yes
+96332 9700 # A Little Payback, yes
+96334 9700 # Blood Red Bandanas, yes
+96335 2850 # The Man in the Iron Chains, likely
+96337 11550 # More Valuable Than Gold, likely
+96369 2400 # Bad News for Folkar, likely
+96376 6550 # State Secrets, yes
+96377 6550 # State Secrets, likely
+96379 6550 # State Secrets, yes
+96381 11550 # A Bit of Wet Work, yes
+96393 3200 # Old Ironforge Incursion, yes
+96394 2300 # The Restless Dead, likely
+96395 2300 # An Ancient Grudge, likely
+96403 2950 # Important Heirlooms, likely
+96770 10100 # The Witch Doctor's Head, likely
+96771 11500 # Vengeance of the Highborne, likely
+96772 14400 # The Dragon's Journal, yes
+96773 8600 # The Coldbringer's Eye, likely
+96774 8800 # Ancient Gurubashi Idol, yes
+96775 10100 # Zum'rah's Head, likely
+96776 11900 # An'she's Radiance, likely
+96800 6750 # Past Due, likely
+96984 9400 # Heart of Disruption, likely
+96986 9400 # The Grave Knight, likely
+96987 9400 # Opportunistic Education, likely
+96988 9400 # Source of Power, likely
+97049 17650 # Essence of Seeping Slimes, likely
+97130 10450 # Ancient Gurubashi Secrets, likely
+97169 9950 # The Darkreaver Menace, likely
+97173 12800 # Blackmaw Magic, yes
+97185 19900 # Justice and Retribution, likely
+97196 8600 # The Coldbringer's Eye, likely
+97197 14800 # Fragment of the Firelands, yes
+97198 16100 # Blackmaw Magic, yes
+97288 3450 # Unending Torment, likely
+97327 13200 # Blackmaw Pouches, likely
+97411 6600 # An Earnest Proposition, yes
+97412 9950 # Just Compensation, yes
+97413 9950 # Anthion's Parting Words, likely
+97414 1650 # Saving the Best for Last, likely
+97449 9950 # Anthion's Parting Words, likely
+97450 1650 # Saving the Best for Last, likely
+98423 2550 # The Treaty of Understanding, yes
+98815 1150 # Highland Hides, likely
+98824 6150 # Prehistoric Prism, yes
+99187 13550 # The Reliquary of Tyr, likely

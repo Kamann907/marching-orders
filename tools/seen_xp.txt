@@ -1,0 +1,28 @@
+# What quests really paid on Forever, from hand-ins the recorder saw (Core/Recorder.lua; two characters, November and December 2026):
+# id, full XP (what it pays when it isn't far below you)  # name, level, the old game's number
+166 6200 # The Defias Brotherhood, 22, 2600
+214 2950 # Red Silk Bandanas, 17, 1250
+373 2050 # The Unsent Letter, 22, 870
+2040 3700 # Underground Assault, 20, 1550
+95737 1250 # Seeking Caitlin, 31, 1250
+174 2000 # Look to the Stars, 25, 2000
+391 4950 # The Stockade Riots, 29, 2950
+387 5550 # Quell the Uprising, 26, 2650
+388 5550 # The Color of Blood, 26, 2650
+377 4400 # Crime and Punishment, 26, 2100
+386 4200 # What Comes Around..., 25, 2000
+95647 4900 # Lost in the Thicket Things, 31, 2660
+95646 6150 # Horrors in the Highland, 31, 2660
+95810 1250 # Lost Relic Carry, 31, 1250
+98815 1150 # Highland Hides, 28, 1150
+98824 6150 # Prehistoric Prism, 31, 2660
+2926 4000 # Gnogaine, 27, 2200
+2922 4800 # Save Techbot's Brain!, 26, 2650
+2929 6200 # The Grand Betrayal, 35, 2750
+2924 5500 # Essential Artificials, 30, 3050
+92458 9400 # Heart of Disruption, 33, 2480
+92457 9400 # Starving Arcane, 33, 2480
+2928 4440 # Gyrodrillmatic Excavationators, 30, 2450
+92456 9400 # A Green Sample, 33, 2480
+92489 9400 # Power Overwhelming, 33, 2480
+721 4800 # A Sign of Hope, 35, 2750

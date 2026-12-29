@@ -1,0 +1,7 @@
+<Bindings>
+	<Binding name="MARCHINGORDERS_JOURNAL" header="MARCHINGORDERS" category="ADDONS">
+		MarchingOrdersJournal_Toggle()
+	</Binding>
+	<Binding name="CLICK MarchingOrdersTarget1:LeftButton" category="ADDONS">
+	</Binding>
+</Bindings>

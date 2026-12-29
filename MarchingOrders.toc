@@ -1,0 +1,147 @@
+## Interface: 16001
+## Title: Marching Orders
+## Notes: One click puts your quests, trainer, repairs and flights in the quickest order to 60, with an arrow to every stop. Every class.
+## Author: Kamann907
+## Version: 0.70.4
+## IconTexture: Interface\AddOns\MarchingOrders\Media\Button
+## X-Curse-Project-ID: 1899571
+## X-License: GPL-3.0-or-later
+## SavedVariables: MarchingOrdersDB
+## SavedVariablesPerCharacter: MarchingOrdersCharDB
+## OptionalDeps: QuestieDB, Questie, Auctionator
+## AddonCompartmentFunc: MarchingOrders_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: MarchingOrders_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: MarchingOrders_OnCompartmentLeave
+
+Core\Util.lua
+Core\Core.lua
+Core\Session.lua
+Core\Pet.lua
+Core\Recorder.lua
+Core\Route.lua
+Core\QuestieData.lua
+Core\SideQuests.lua
+Data\Inns.lua
+Data\FlightMasters.lua
+Data\Flights.lua
+Data\QuestXP.lua
+Data\Quests.lua
+Data\QuestsHorde.lua
+Data\QuestNotes.lua
+Data\Goals.lua
+Data\Trainers.lua
+Data\NoAutoAccept.lua
+Data\Zones.lua
+Data\TrainerSpells.lua
+Data\StepNotes.lua
+Data\Talents.lua
+Data\ZoneLevels.lua
+Data\ZoneNotes.lua
+Data\Perils.lua
+Data\Places.lua
+Data\Dungeons.lua
+Data\DungeonFacts.lua
+Data\PetData.lua
+Data\QuestSpells.lua
+Data\WarlockTomes.lua
+Data\ProfGuide.lua
+Data\ProfTrainers.lua
+Data\ProfTrainersMore.lua
+Data\ItemIDs.lua
+Data\ProfMore.lua
+Data\Recipes.lua
+Data\Favor.lua
+Data\PetFinds.lua
+Data\ClassFacts.lua
+Data\ClassMore.lua
+Data\PressGuide.lua
+Data\PressGuideMore.lua
+Data\RaidBuilds.lua
+Data\GroupGuide.lua
+Data\GoldSpots.lua
+Data\GatherRuns.lua
+Data\Money.lua
+Data\Town.lua
+Data\GearPlan.lua
+Data\Roads.lua
+Data\Ways0.lua
+Data\Ways1.lua
+Data\Ways2991.lua
+Core\AutoQuest.lua
+Core\Compat.lua
+Core\Flight.lua
+Core\Planner.lua
+Core\Helpers.lua
+Core\Macros.lua
+Core\MacroSets.lua
+Core\StepMacros.lua
+Core\Boosts.lua
+Core\Talents.lua
+Core\TreeScan.lua
+Core\DungeonScan.lua
+Core\Legacy.lua
+Core\Levels.lua
+Core\Upkeep.lua
+Core\Insight.lua
+Core\ClassQuests.lua
+Core\Warlock.lua
+Core\Deaths.lua
+Core\Perils.lua
+Core\Fights.lua
+Core\Quests.lua
+Core\Goals.lua
+Core\Ways.lua
+Core\Party.lua
+Core\Loop.lua
+Core\Tips.lua
+Core\Quick.lua
+Core\Cleanup.lua
+Core\Gold.lua
+Core\Gear.lua
+Core\GearAhead.lua
+Core\Greens.lua
+Core\Shop.lua
+Core\Errands.lua
+Core\Trail.lua
+Core\Crafts.lua
+Core\Scout.lua
+Core\Professions.lua
+Core\ProfGuide.lua
+Core\LevelThis.lua
+Core\Trip.lua
+Core\Road.lua
+Core\ZoneGuide.lua
+Core\PetFinder.lua
+Core\Waypoint.lua
+Core\Ready.lua
+UI\Theme.lua
+UI\Kit.lua
+UI\Toast.lua
+UI\StepBox.lua
+UI\Arrow.lua
+UI\Export.lua
+UI\Options.lua
+UI\Setup.lua
+UI\Markers.lua
+UI\Bar.lua
+UI\Journal.lua
+UI\Pages.lua
+UI\PageLevel.lua
+UI\PageGear.lua
+UI\PageQuests.lua
+UI\PageCleanup.lua
+UI\PageGoals.lua
+UI\PageGold.lua
+UI\Tracker.lua
+UI\PageTrip.lua
+UI\PageRoad.lua
+UI\PageZone.lua
+UI\PageDungeons.lua
+UI\PagePets.lua
+UI\PageTalents.lua
+UI\PageCombat.lua
+UI\LevelUp.lua
+UI\Menu.lua
+UI\MinimapButton.lua
+UI\Tour.lua
+Core\Commands.lua
