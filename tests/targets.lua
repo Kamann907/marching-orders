@@ -699,14 +699,53 @@ do
 	check("absent: there's somebody to look for", s ~= nil)
 	if s then
 		local id, n = s.q.id, #p.stops
+		local all = {}
+		for i, o in ipairs(p.stops) do all[i] = o end
+		local asked, gone = {}, {}
+		Swap(ns, "Notify", function(title, text, _, _, fn, hold)
+			local list = title:find("^Can't find") and asked or gone
+			list[#list + 1] = { title = title, text = text, fn = fn, hold = hold }
+			return true
+		end)
+		local function Look(ticks) for i = 1, ticks do G.now = G.now + 3 G.px = s.at.mx + (i % 2) * 0.002 L.Absent() end end
 		G.mapID, G.px, G.py = s.at.m, s.at.mx, s.at.my
-		for i = 1, 6 do G.now = G.now + 3 G.px = s.at.mx + (i % 2) * 0.002 L.Absent() end
-		check("absent: a look around first", L.Plan().stops[1].q.id == id)
+		Look(6)
+		check("absent: a look around first", L.Plan().stops[1].q.id == id and #asked == 0)
 		for i = 1, 40 do G.now = G.now + 3 G.px = s.at.mx L.Absent() end
-		check("absent: standing still isn't looking", L.Plan().stops[1].q.id == id)
-		for i = 1, 12 do G.now = G.now + 3 G.px = s.at.mx + (i % 2) * 0.002 L.Absent() if L.IsSkipped(id) then break end end
-		check("absent: nobody there, on to the next", L.IsSkipped(id) and MarchingOrdersDB.absent[id] ~= nil)
-		L.Unskip(id) MarchingOrdersDB.absent = nil
+		check("absent: standing still isn't looking", L.Plan().stops[1].q.id == id and #asked == 0)
+		--
+
+		Look(12)
+		check("absent: half a minute of looking asks, and takes nothing off the list", L.Plan().stops[1].q.id == id and not L.IsSkipped(id) and #asked == 1 and #gone == 0
+			and asked[1].title == "Can't find " .. s.q.giver.name .. "?" and asked[1].fn ~= nil and (asked[1].hold or 0) >= 15, #asked .. " asked, " .. #gone .. " gone")
+		Look(20)
+		check("absent: it asks once", #asked == 1 and not L.IsSkipped(id) and L.Plan().stops[1].q.id == id, #asked)
+		-- there after all, upstairs: seen, and the looking starts from nothing
+		Swap(_G, "UnitName", function(u) return u == "target" and s.q.giver.name or "Somebody Else" end)
+		fire("PLAYER_TARGET_CHANGED")
+		Swap(_G, "UnitName", function() return "Somebody Else" end)
+		asked[1].fn()
+		check("absent: found after all: a late click on the question does nothing", not L.IsSkipped(id) and L.Plan().stops[1].q.id == id)
+		Look(35)
+		check("absent: found after all: nothing goes, and nothing is asked while you stand there", not L.IsSkipped(id) and #gone == 0 and #asked == 1, #asked .. " asked, " .. #gone .. " gone")
+		-- nobody there, and no answer: three minutes of looking, then on to the next
+		G.now = G.now + 200
+		Look(12)
+		check("absent: later on it asks again", #asked == 2 and not L.IsSkipped(id), #asked)
+		Look(45)
+		check("absent: not yet after two and a half minutes", not L.IsSkipped(id) and #gone == 0)
+		Look(8)
+		check("absent: nobody there for three minutes, on to the next", L.IsSkipped(id) and MarchingOrdersDB.absent[id] ~= nil and #gone == 1 and gone[1].title == s.q.giver.name .. " isn't here", #gone)
+		-- nobody there, and a click on the question: on to the next there and then
+		L.Unskip(id, true) MarchingOrdersDB.absent = nil
+		p.stops = all
+		L.SetPlan(p)
+		G.now = G.now + 200
+		Look(12)
+		check("absent: asked again at the next look", #asked == 3 and not L.IsSkipped(id) and L.Plan().stops[1].q.id == id, #asked)
+		asked[3].fn()
+		check("absent: a click on the question: on to the next", L.IsSkipped(id) and MarchingOrdersDB.absent[id] ~= nil and (not L.Plan().stops[1] or L.Plan().stops[1].q.id ~= id))
+		L.Unskip(id, true) MarchingOrdersDB.absent = nil
 	end
 	local l = { on = true, played = 100, gained = 0, usual = 22000 }
 	MarchingOrdersCharDB.loop = l

@@ -27,6 +27,13 @@ fire("ADDON_LOADED", "MarchingOrders") fire("PLAYER_LOGIN") fire("PLAYER_ENTERIN
 for _ = 1, 4 do runTimers() end
 ns.Ways.Forget() ns.Ways.Load(0) ns.Ways.Load(1)
 local L, Q = ns.Loop, ns.Quests
+-- the planner's newer rules, each to be switched off (COMPANY=0, AGAIN=0, ATONCE=0): the same loops without it, to compare
+if os.getenv("COMPANY") == "0" then ns.db.options.company = false end
+if os.getenv("AGAIN") == "0" then ns.db.options.again = false end
+if os.getenv("ATONCE") == "0" then ns.db.options.atonce = false end
+-- LOW=5: how many levels below you a quest may be to be looked at (7 as shipped). BEHIND=8: a quest counts as done when it's more than
+if os.getenv("LOW") then for _, st in ipairs(L.STYLES) do st.low = tonumber(os.getenv("LOW")) end end
+local BEHIND = tonumber(os.getenv("BEHIND") or "") or 3
 if os.getenv("CUT") then L.STYLES[1].cut = tonumber(os.getenv("CUT")) end
 if os.getenv("TRIP") then L.STYLES[1].trip = tonumber(os.getenv("TRIP")) end
 
@@ -89,7 +96,7 @@ local function Stand(p)
 	G.quests = {}
 	for id in pairs(ns.QuestLines) do
 		local q = Q.Get(id)
-		if q and q.level > 0 and q.level < p[1] - 3 then G.quests[id] = { done = true } end
+		if q and q.level > 0 and q.level < p[1] - BEHIND then G.quests[id] = { done = true } end
 	end
 	L.Reset() L.Start(true)
 	for _ = 1, 900 do runTimers() if not select(3, L.Plan()) then break end end
@@ -113,6 +120,10 @@ if MODE == "road" then
 end
 
 local kinds, loops, rate, away = {}, 0, 0, 0
+local news, xpNews, quests, xpAll, secAll = {}, {}, 0, 0, 0
+local nears = {}
+local below = {} -- [levels below the one stood at] = { quests, XP, seconds of their own work and ways }
+local late = 0
 for _, p in ipairs(PLACES) do
 	if not only or only[p[1]] then
 		local plan = Stand(p)
@@ -124,6 +135,112 @@ for _, p in ipairs(PLACES) do
 		if plan then
 			loops, rate = loops + 1, rate + plan.rate
 			if os.getenv("SHOW") then print(string.format("== %s: %s, %d stops, %.1fk an hour", head, L.Where(plan), #hubs, plan.rate / 1000)) end
+			-- the planner's newer rules at work: what rides on another quest's kills (Core/Loop.lua, In company), what a second look put back
+			for _, w in ipairs(plan.works or {}) do
+				local how = w.rides and "COMPANY" or w.again and "AGAIN"
+				if how then
+					news[how] = (news[how] or 0) + 1
+					xpNews[how] = (xpNews[how] or 0) + (w.xp or 0)
+					if os.getenv("NEWS") then
+						local with = w.rides and Q.Get(w.rides)
+						print(string.format("%-8s %-24s [%d] %s%s", how, head, w.q.level, w.q.name, with and string.format(" (with %s: its danger alone %.2f, in company %.2f)", with.name, w.alone or 0, w.company or 0) or ""))
+					end
+				end
+			end
+			quests, xpAll, secAll = quests + (plan.quests or 0), xpAll + (plan.xp or 0) + (plan.kills or 0), secAll + (plan.seconds or 0)
+			for _, w in ipairs(plan.works or {}) do
+				local d = math.max(-3, math.min(8, p[1] - w.q.level))
+				below[d] = below[d] or { n = 0, xp = 0, sec = 0 }
+				below[d].n, below[d].xp, below[d].sec = below[d].n + 1, below[d].xp + (w.xp or 0) + (w.fight or 0), below[d].sec + (w.inner or 0)
+			end
+			news.EARLY = (news.EARLY or 0) + (plan.early or 0)
+			-- what starts the moment you take it (an escort) and has something else between its pick-up and its doing
+			for i, s in ipairs(plan.stops) do
+				if s.kind == "get" and s.q and ns.NoAutoAccept and ns.NoAutoAccept[s.q.id] then
+					local nextOne = plan.stops[i + 1]
+					for k = i + 1, #plan.stops do
+						local o = plan.stops[k]
+						if o.q and o.q.id == s.q.id then
+							if o.kind == "do" and k > i + 1 then
+								local between = {}
+								for b = i + 1, k - 1 do between[#between + 1] = plan.stops[b].kind .. " " .. plan.stops[b].q.name end
+								Flag("ESCORT", string.format("%s: picked up at stop %d, done at stop %d, in between: %s", s.q.name, i, k, table.concat(between, "; "):sub(1, 120)))
+							end
+							break
+						end
+					end
+				end
+			end
+			-- pick-ups the list goes back to a town for, though they were open the first time it was there: given within 200 yards of an
+			-- earlier stop, after what opens them was handed in, with work done somewhere in between
+			for i, s in ipairs(plan.stops) do
+				if s.kind == "get" and s.at and s.q and s.q.id > 0 and not (ns.NoAutoAccept and ns.NoAutoAccept[s.q.id]) then
+					local after = 0
+					for k = 1, i - 1 do
+						local o = plan.stops[k]
+						if o.kind == "hand" and o.q then for _, id in ipairs(Q.Follows(o.q.id)) do if id == s.q.id then after = k end end end
+					end
+					local was, work = after == 0 and plan.here.c == s.at.c and math.sqrt((plan.here.x - s.at.x) ^ 2 + (plan.here.y - s.at.y) ^ 2) <= 200, false
+					for k = math.max(1, after), i - 1 do
+						local o = plan.stops[k]
+						local near = o.at and o.at.c == s.at.c and math.sqrt((o.at.x - s.at.x) ^ 2 + (o.at.y - s.at.y) ^ 2) <= 200
+						if not was then was = near elseif o.kind == "do" or o.kind == "run" then work = true end
+					end
+					if was and work then
+						late = late + 1
+						if os.getenv("NEWS") then print(string.format("LATE     %-24s stop %d: pick up [%d] %s", head, i, s.q.level, s.q.name)) end
+					end
+				end
+			end
+			-- SPLIT=1: what the people you stand next to give that isn't on the list, and for the dangerous ones how far the list's own work is
+			-- from theirs (yards). A small number is a camp the list sends you into and will send you into again.
+			if os.getenv("SPLIT") then
+				for _, l in ipairs(plan.near or {}) do
+					local q = Q.Get(l[1])
+					nears[l[2]] = (nears[l[2]] or 0) + 1
+					if l[2] == "walk" then -- the same creatures as a quest on the list, or work of the list close by?
+						local same, best, with
+						for _, part in ipairs(q.parts) do
+							for _, st in ipairs(plan.stops) do
+								if st.kind == "do" and st.part then
+									for _, m in ipairs(part.mobs or {}) do for _, o in ipairs(st.part.mobs or {}) do if m[2] and m[2] == o[2] then same = st end end end
+									for _, sp in ipairs(part.spots) do
+										local c, x, y = ns.MapToWorld(sp.m, sp.x, sp.y)
+										if c and st.at and st.at.c == c then
+											local d = math.sqrt((st.at.x - x) ^ 2 + (st.at.y - y) ^ 2)
+											if not best or d < best then best, with = d, st end
+										end
+									end
+								end
+							end
+						end
+						local parts = {}
+						for _, part in ipairs(q.parts) do parts[#parts + 1] = string.format("%s%s x%s", part.kind, part.lv and (" lv" .. part.lv) or "", tostring(part.fights or part.work)) end
+						if same then nears.sameMobs = (nears.sameMobs or 0) + 1 end
+						if best and best <= 150 then nears.walkClose = (nears.walkClose or 0) + 1 end
+						print(string.format("WALK     %-24s [%d] %-30s %-28s %s%s", head, q.level, q.name:sub(1, 30), table.concat(parts, "; "):sub(1, 28), same and ("SAME CREATURES as " .. same.q.name .. "  ") or "",
+							best and string.format("nearest work on the list %d yd (%s)", best, with.q.name) or "no work of the list on that map"))
+					end
+					if l[2] == "danger" then
+						local best, with
+						for _, part in ipairs(q.parts) do
+							for _, sp in ipairs(part.spots) do
+								local c, x, y = ns.MapToWorld(sp.m, sp.x, sp.y)
+								for _, st in ipairs(c and plan.stops or {}) do
+									if st.kind == "do" and st.at and st.at.c == c then
+										local d = math.sqrt((st.at.x - x) ^ 2 + (st.at.y - y) ^ 2)
+										if not best or d < best then best, with = d, st end
+									end
+								end
+							end
+						end
+						local parts = {}
+						for _, part in ipairs(q.parts) do parts[#parts + 1] = string.format("%s%s%s", part.kind, part.lv and (" lv" .. part.lv .. (part.elite and "e" or "")) or "", part.near and (" " .. part.near .. "x" .. part.nearLv) or "") end
+						print(string.format("SPLIT    %-24s [%d] %-32s %s  nearest work on the list: %s", head, q.level, q.name:sub(1, 32), table.concat(parts, "; "),
+							best and string.format("%d yd (%s)", best, with.q.name) or "none"))
+					end
+				end
+			end
 		end
 		for i, h in ipairs(hubs) do
 			seconds, travel = seconds + (h.travel or 0) + (h.sec or 0), travel + (h.travel or 0)
@@ -206,6 +323,19 @@ for _, p in ipairs(PLACES) do
 end
 local s = {} for k, n in pairs(kinds) do s[#s + 1] = k .. " " .. n end table.sort(s)
 print(string.format("A loop has %.1f long ways, %.1f of them to another zone", (longs or 0) / math.max(1, loops), (moves or 0) / math.max(1, loops)))
+if os.getenv("SPLIT") then
+	local t = {} for k, n in pairs(nears) do t[#t + 1] = k .. " " .. n end table.sort(t)
+	print("Offered where you stand and not on the list: " .. table.concat(t, ", "))
+end
+if os.getenv("BELOW") then
+	for d = -3, 8 do
+		local b = below[d]
+		if b then print(string.format("BELOW    %2d level%s %s: %3d quests, %7d XP, %.1fk XP an hour of their own work and ways", math.abs(d), math.abs(d) == 1 and "" or "s", d < 0 and "above" or "below", b.n, b.xp, b.sec > 0 and b.xp / b.sec * 3.6 or 0)) end
+	end
+end
+print(string.format("All loops together: %d quests, %d XP, %.1f hours. In company: %d quests (%d XP). Put back by a second look: %d quests (%d XP).", quests, xpAll, secAll / 3600,
+	news.COMPANY or 0, xpNews.COMPANY or 0, news.AGAIN or 0, xpNews.AGAIN or 0))
+print(string.format("Pick-ups the list goes back to a town for, though they were open the first time: %d. Moved to the first visit: %d.", late, news.EARLY or 0))
 print(string.format("%s %s" .. (os.getenv("STYLE") and ", style " .. os.getenv("STYLE") or "") .. (GROUP > 1 and ", " .. GROUP .. " of you" or "") .. ": %d loops, %.1fk XP an hour, %.0f%% of the time on the way. Flags: %s", SIDE, class, loops, rate / loops / 1000, away / loops * 100, #s > 0 and table.concat(s, ", ") or "none"))
 -- FAR=2: that many FAR flags are known and looked at (NEXT.md), so a release doesn't stop on them. Any other flag, or one more FAR, still does.
 local far = tonumber(os.getenv("FAR") or "")

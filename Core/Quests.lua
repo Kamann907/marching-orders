@@ -126,7 +126,7 @@ local TRADES = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alc
 local STANDING = { { 42000, "Exalted" }, { 21000, "Revered" }, { 9000, "Honored" }, { 3000, "Friendly" }, { 0, "Neutral" } }
 local ranks, ranksAt
 local function Rank(trade)
-	if not ranks or GetTime() - ranksAt > 5 then
+	if not ranks or GetTime() - ranksAt > 5 or GetTime() < ranksAt then
 		ranks, ranksAt = {}, GetTime()
 		for _, p in ipairs(ns.Professions.List()) do ranks[p.name] = p.rank end
 	end
@@ -154,6 +154,24 @@ function Q.Needs(q, who)
 	end
 	-- something only your craft can make: the crafting pages' business, not a stop on the way
 	if q.skill then for _, p in ipairs(q.parts) do if p.kind == "x" then return "skill" end end end
+	return nil
+end
+
+-- A quest in your log that wants a profession you don't have: the profession, in a word.
+
+-- Only what the data names
+-- exactly, and only once the game has said what you can do: an empty list right after a loading screen says nothing. Riding isn't a
+-- profession here.
+function Q.Lacks(q)
+	if not (q and q.needs) then return nil end
+	local known
+	for _, n in ipairs(q.needs) do
+		local trade = n.kind == "s" and n.id ~= 762 and TRADES[n.id]
+		if trade then
+			if known == nil then known = #ns.Professions.List() > 0 end
+			if known and not Rank(trade) then return trade end
+		end
+	end
 	return nil
 end
 

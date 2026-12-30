@@ -215,6 +215,40 @@ ns.Notify("Marching Orders " .. ns.version, "What's new is on the Today page.")
 check("chat: its name once", not table.concat(G.chat, "\n"):find("Marching Orders:|r .-Marching Orders"), table.concat(G.chat, " | "))
 ns.Toast.Clear()
 
+-- a quest for a profession you've dropped
+
+do
+	local trades = { { name = "Tailoring", rank = 60, max = 75 } }
+	Swap(ns.Professions, "List", function() return trades end)
+	G.now = G.now + 10
+	Log(97921, "Herbalism learned", 0, 1)
+	local function Look()
+		C.Forget()
+		C.List()
+		for _ = 1, 600 do if C.CanGo() then break end runTimers() end
+		local l = C.List()
+		for _, e in ipairs(l and l.drop or {}) do if e.id == 97921 then return "drop", e end end
+		for _, e in ipairs(l and l.keep or {}) do if e.id == 97921 then return "keep", e end end
+	end
+	local what, e = Look()
+	check("clean-up: a quest for a profession you've dropped goes, and says which", what == "drop" and e.on and not e.ready and e.why == "needs Herbalism, and you don't have it", tostring(what) .. ": " .. tostring(e and e.why))
+	local o = G.quests[97921].objectives[1]
+	o.finished, o.numFulfilled = true, 1
+	fire("QUEST_LOG_UPDATE")
+	what, e = Look()
+	check("clean-up: one the game calls done is never ticked, but says why no list has it", what == "keep" and not e.on and e.ready and e.why == "needs Herbalism, and you don't have it", tostring(what) .. ": " .. tostring(e and e.why))
+	C.Tick(97921, true)
+	local ticked = false
+	for _, x in ipairs(C.Ticked()) do if x.id == 97921 then ticked = true end end
+	check("clean-up: and can't be ticked by hand either", not ticked)
+	trades = { { name = "Herbalism", rank = 40, max = 75 } }
+	G.now = G.now + 10
+	fire("QUEST_LOG_UPDATE")
+	what, e = Look()
+	check("clean-up: with the profession it's a quest to hand in", what == "keep" and e.ready and e.why:find("done: hand it in", 1, true) ~= nil, tostring(what) .. ": " .. tostring(e and e.why))
+	G.quests[97921].onQuest = false
+end
+
 check("clean-up: nothing went wrong on the way", #(MarchingOrdersCharDB.errors or {}) == 0, (MarchingOrdersCharDB.errors or {})[1] and MarchingOrdersCharDB.errors[1].msg)
 for i = #keep, 1, -1 do keep[i][1][keep[i][2]] = keep[i][3] end
 L.Reset() Q.Reset() C.Forget()

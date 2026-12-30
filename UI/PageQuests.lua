@@ -386,6 +386,7 @@ local WHY = {
 local function Waits(p, l)
 	if l.why == "buy" then return "auction house, " .. ns.Shop.About(l.cost or 0) end
 	if l.why == "room" then return string.format("needs %d free bag slots", (l.slots or 0) + 2) end
+	if l.why == "skill" then return "needs " .. (ns.Quests.Lacks(l.q) or "a profession") .. ", and you don't have it" end
 	if l.why ~= "later" then return WHY[l.why] or "not this time" end
 	if l.zone ~= p.zone then return "waiting in " .. ns.MapName(l.zone) end
 	if (l.sec or 0) >= 2400 then return string.format("rare drops: about %d hour%s of it", math.max(1, math.floor(l.sec / 3600 + 0.5)), l.sec >= 5400 and "s" or "") end

@@ -248,12 +248,12 @@ function Toast.StripShown() return strip and strip:IsShown() and strip or nil en
 
 -- How Marching Orders tells you something worth a card: the card, and its headline in chat (the whole text only
 -- when cards are off). tab = the Journal page the click opens. Returns true when a card was shown.
-function ns.Notify(title, text, icon, tab, onClick)
+function ns.Notify(title, text, icon, tab, onClick, hold) -- (hold: seconds on the screen, for a card that asks something)
 	local plain = U.StripColors and U.StripColors(text) or text
 	if ns.db and ns.db.options.toasts ~= false then
 		if title:find("Marching Orders", 1, true) == 1 then ns.Print("%s", plain) -- (its name is in front already)
 		else ns.Print("%s", "|cffffd100" .. title .. "|r") end
-		Toast.Show({ title = title, text = plain, icon = icon, onClick = onClick or (tab and function() ns.Journal.Open(tab) end) })
+		Toast.Show({ title = title, text = plain, icon = icon, onClick = onClick or (tab and function() ns.Journal.Open(tab) end), hold = hold })
 		return true
 	end
 	ns.Print("%s %s", title .. ":", plain)

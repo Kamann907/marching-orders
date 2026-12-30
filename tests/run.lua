@@ -5729,6 +5729,12 @@ do
 
 	local event = { kind = "do", part = { kind = "e", name = "Sealed Company Request delivered to Hillsbrad council", work = 1 }, q = { name = "The Sealed Request" } }
 	check("loop: a long task goes by its quest's name in the list", L.Describe(event, true) == "The Sealed Request" and L.Describe(event):find("^Sealed Company"), L.Describe(event, true))
+	do -- (Dec 29, further down in the quest box: "Get Ghostmaw's Fang from Ghostmaw" cut off. 33 letters, and wide ones)
+		local fang = { kind = "do", q = { id = 1, name = "WANTED: Ghostmaw" }, part = { kind = "i", name = "Ghostmaw's Fang", mob = "Ghostmaw", work = 1 } }
+		local ear = { kind = "do", q = { id = 2, name = "Ears" }, part = { kind = "i", name = "Troll Ear", mob = "Trolls", work = 5 }, left = 3 }
+		check("loop: a row names who drops a thing only when there's room to spare", L.Describe(fang, true) == "Get Ghostmaw's Fang" and L.Describe(fang) == "Get Ghostmaw's Fang from Ghostmaw"
+			and L.Describe(ear, true) == "Get 3 Troll Ear from Trolls", L.Describe(fang, true) .. " / " .. L.Describe(ear, true))
+	end
 
 	-- every pet worth a trip has a place for the arrow
 	local lost = {}
@@ -6002,6 +6008,13 @@ do
 	MarchingOrdersCharDB.pathsTold = savedTold
 	check("town: the flight path you don't have", at and L.Describe(p.stops[at]) == "Get the flight path: Homefield Tower", table.concat(Kinds(p), " "))
 	check("town: not the other side's", not Where(p, "path:Horde Roost"))
+	-- learned at the flight master: behind you there and then, not at the next look around
+
+	L.SetPlan(p)
+	ns.Flight.Learn("Homefield Tower")
+	fire("TAXIMAP_OPENED")
+	for _ = 1, 3 do runTimers() end
+	check("town: a flight path you've just learned is behind you", L.Plan() == p and not Where(p, "path:Homefield Tower"), table.concat(Kinds(L.Plan()), " "))
 	MarchingOrdersCharDB.paths = {}
 	Fresh()
 	p = L.Build(60)
@@ -6041,6 +6054,22 @@ do
 	L.Errands(p)
 	at = Where(p, "home:Innkeeper Ida")
 	check("town: a home for your hearthstone", at ~= nil, table.concat(Kinds(p), " "))
+	-- you made it your home: behind you there and then
+
+	L.SetPlan(p)
+	GetBindLocation = function() return "Homefield Tower" end
+	fire("HEARTHSTONE_BOUND")
+	for _ = 1, 3 do runTimers() end
+	check("town: an inn you've just made your home is behind you", L.Plan() == p and not Where(p, "home:Innkeeper Ida"), table.concat(Kinds(L.Plan()), " "))
+	GetBindLocation = function() return "Farland Tower" end
+	Fresh()
+	p = L.Build(60)
+	L.Errands(p)
+	L.SetPlan(p)
+	GetBindLocation = function() return "Homefield Tower" end
+	ns:Fire("MarchingOrders_Bind")
+	for _ = 1, 3 do runTimers() end
+	check("town: and when the addon itself sees the new home", L.Plan() == p and not Where(p, "home:Innkeeper Ida"), table.concat(Kinds(p), " "))
 	GetBindLocation = function() return "Homefield Tower" end
 	Fresh()
 	p = L.Build(60)
@@ -6048,6 +6077,251 @@ do
 	check("town: not when it's already here", not Where(p, "home:Innkeeper Ida"))
 	base[931], base[932] = nil, nil
 	GetBindLocation = function() return "Nowhere" end
+
+	-- a quest you hold that wants a profession you've dropped
+
+	base[940] = "Camp Herbs^20^15^800^s^^^1,500,505,Camper^1,520,505,Herb Teacher^k:1*1!:Herb Teacher:1,520,505:Herb Teacher#1^^^^^^^^s182>1,x"
+	G.quests = {}
+	Quest(940, { O("Herb Teacher", 1, 1) })
+	profs = { { name = "Herbalism", rank = 40, max = 75 }, { name = "Tailoring", rank = 60, max = 75 } }
+	G.now = G.now + 10 -- (your professions are asked for once every few seconds)
+	Fresh()
+	p = L.Build(60)
+	check("professions: a quest for one you have is handed in", Where(p, "hand940") ~= nil and Q.Lacks(Q.Get(940)) == nil, table.concat(Kinds(p), " "))
+	profs = { { name = "Tailoring", rank = 60, max = 75 } }
+	G.now = G.now + 10
+	Fresh()
+	p = L.Build(60)
+	why = {}
+	for _, l in ipairs(p and p.left or {}) do why[l.q.id] = l.why end
+	check("professions: one for a profession you've dropped isn't on the list", p and not Where(p, "hand940") and not Where(p, "do940") and Q.Lacks(Q.Get(940)) == "Herbalism", table.concat(Kinds(p), " "))
+	check("professions: and it's among what your log holds, with the reason", why[940] == "skill", tostring(why[940]))
+	profs = {}
+	G.now = G.now + 10
+	Fresh()
+	p = L.Build(60)
+	check("professions: while the game hasn't said what you can do, nothing is taken off", Where(p, "hand940") ~= nil and Q.Lacks(Q.Get(940)) == nil, table.concat(Kinds(p), " "))
+	profs = { { name = "Tailoring", rank = 60, max = 75 } }
+	G.now = G.now + 10
+	check("professions: riding isn't one you can have dropped", Q.Lacks({ needs = { { kind = "s", id = 762, sign = ">", value = 75 } } }) == nil and Q.Lacks({ needs = { { kind = "?" } } }) == nil and Q.Lacks(nil) == nil)
+	profs = {}
+	G.now = G.now + 10
+	base[940] = nil
+	G.quests = {}
+
+	-- In company
+
+
+	do
+		local dangerWas, perilWas = ns.Danger, ns.Peril.At
+		ns.Peril.At = function() return nil end -- (nobody with a name around: the made-up map lies over real ground)
+		base[950] = "Pirate Hunt^22^15^2000^^^^1,500,500,Farmer^1,500,500,Farmer^k:8:Raider:1,560,500"
+		base[951] = "Powder Kegs^22^15^2000^^^^1,500,500,Farmer^1,500,500,Farmer^o:5:Keg:1,561,500"
+		ns.Danger = setmetatable({ [950] = "22+2x22", [951] = "4x22" }, { __index = dangerWas or {} })
+		local function Rider(p, id) for _, w in ipairs(p and p.works or {}) do if w.q.id == id then return w end end end
+		local function Near(p, id) for _, l in ipairs(p and p.near or {}) do if l[1] == id then return l[2] end end end
+		G.quests = {}
+		Fresh()
+		p = L.Build(60)
+		local keg, hunt = Rider(p, 951), Rider(p, 950)
+		check("company: the kegs between the pirates you're sent to kill are on the same list", Where(p, "do950") and Where(p, "do951") and keg and keg.rides == 950 and not hunt.rides, table.concat(Kinds(p), " "))
+		check("company: done in one go, both picked up before and handed in after", Where(p, "do950") and Where(p, "do951") and math.abs(Where(p, "do950") - Where(p, "do951")) == 1
+			and math.max((Where(p, "get950")), (Where(p, "get951"))) < math.min((Where(p, "do950")), (Where(p, "do951"))) and math.abs(Where(p, "hand950") - Where(p, "hand951")) == 1, table.concat(Kinds(p), " "))
+		local _, st = Where(p, "do951")
+		check("company: what's left of their danger is under the limit, and their time is what's left too", keg and keg.company < 0.3 and keg.alone >= 0.3 and st.sec < 400, keg and string.format("%.2f %.2f %d", keg.company, keg.alone, st.sec))
+		-- the record: every list as it was made, and why a stop left it (Core/Recorder.lua, the record of lists)
+		do
+			local LL, rec = ns.ListLog, MarchingOrdersCharDB.recording
+			local was = rec.active
+			rec.active, MarchingOrdersCharDB.listLog = true, nil
+			p.how, p.because = "hold", "level up"
+			LL.Made(p)
+			local f = LL.Read()[1]
+			check("record: a list is written down as it was made", f and f.kind == "L" and f.fields[3] == "20" and f.fields[7] == "hold" and f.fields[8] == "level up" and tonumber(f.fields[9]) == p.quests
+				and f.fields[14]:find("g951") and f.fields[14]:find("d951%+") and f.fields[14]:find("d950") and not f.fields[14]:find("d950%+") and f.fields[14]:find("h950"), f and f.line or "nothing")
+			check("record: with where you stood and what was around", f and f.fields[4] == "1" and f.fields[5] == "5000" and f.fields[6] == "5200", f and f.line or "nothing")
+			L.SetPlan(p)
+			local first = p.stops[1]
+			L.Skip(first)
+			local all = LL.Read()
+			local g = all[#all]
+			check("record: a stop skipped by hand is written down with that", g and g.kind == "R" and g.fields[4] == first.kind and tonumber(g.fields[5]) == first.q.id and g.fields[6] == "click", g and g.line or "nothing")
+			L.goneWhy = "absent"
+			L.Skip(p.stops[1])
+			all = LL.Read()
+			check("record: and one whose giver wasn't found, with that", all[#all].fields[6] == "absent" and L.goneWhy == nil, all[#all].line)
+			for i = 1, 400 do LL.Gone("get", i, "click") end
+			all = LL.Read()
+			check("record: it keeps the latest, not everything", #all <= 180 and #all >= 150 and tonumber(all[#all].fields[5]) == 400, tostring(#all))
+			rec.active, MarchingOrdersCharDB.listLog = false, nil
+			LL.Made(p) LL.Gone("get", 1, "click")
+			check("record: nothing while recording is off", MarchingOrdersCharDB.listLog == nil)
+			rec.active, MarchingOrdersCharDB.listLog = was, nil
+			L.SetPlan(nil)
+			MarchingOrdersCharDB.loopSkips = nil
+			for _ = 1, 6 do runTimers() end
+		end
+		-- without it, as it was
+		MarchingOrdersDB.options.company = false
+		Fresh()
+		p = L.Build(60)
+		check("company: switched off, the kegs are too dangerous as before", Where(p, "do950") and not Where(p, "do951") and not Where(p, "get951"), table.concat(Kinds(p), " "))
+		MarchingOrdersDB.options.company = nil
+		-- nothing that's too much by itself
+		base[950] = nil
+		Fresh()
+		p = L.Build(60)
+		check("company: alone they stay off the list", not Where(p, "get951") and not Where(p, "do951"), table.concat(Kinds(p), " "))
+		check("record: what the one next to you gives that isn't on the list, and why", Near(p, 951) == "danger", tostring(Near(p, 951)))
+		base[950] = "Pirate Hunt^22^15^2000^^^^1,500,500,Farmer^1,500,500,Farmer^k:8:Raider:1,560,500"
+		ns.Danger[951] = "4x23"
+		Fresh()
+		p = L.Build(60)
+		check("company: not with guards three levels above you", Where(p, "do950") and not Where(p, "do951"), table.concat(Kinds(p), " "))
+		ns.Danger[951] = "4x22"
+		base[950] = "Pirate Hunt^22^15^2000^^^^1,500,500,Farmer^1,500,500,Farmer^k:8:Raider:1,900,900"
+		Fresh()
+		p = L.Build(60)
+		check("company: not when the kills are somewhere else", not Where(p, "do951"), table.concat(Kinds(p), " "))
+		base[950] = "Pirate Hunt^22^15^2000^^^^1,500,500,Farmer^1,500,500,Farmer^k:8:Raider:1,560,500"
+		ns.Danger[950] = "26+2x22"
+		Fresh()
+		p = L.Build(60)
+		check("company: not on a quest that's too dangerous itself", not Where(p, "do950") and not Where(p, "do951"), table.concat(Kinds(p), " "))
+		ns.Danger[950] = "22+2x22"
+		-- the other one is left out: so are they
+		MarchingOrdersCharDB.loopSkips = nil
+		Fresh()
+		MarchingOrdersCharDB.loopSkips = { [950] = 20 }
+		p = L.Build(60)
+		check("company: you skipped the kills, so the kegs are off too", not Where(p, "do950") and not Where(p, "do951"), table.concat(Kinds(p), " "))
+		MarchingOrdersCharDB.loopSkips = nil
+		-- you hold both, the kills are done and you're still among the kegs: you finish them
+		G.quests = {}
+		Quest(950, { O("Raider slain", 8, 8) }) Quest(951, { O("Keg", 5, 0) })
+		G.px, G.py = 0.56, 0.5
+		MarchingOrdersCharDB.rode = { [951] = 20 }
+		Fresh()
+		p = L.Build(60)
+		check("company: the kills are done and you're still there: the kegs stay on your list", Where(p, "do951") and Where(p, "hand950"), table.concat(Kinds(p), " "))
+		MarchingOrdersCharDB.rode = nil
+		Fresh()
+		p = L.Build(60)
+		why = {}
+		for _, l in ipairs(p and p.left or {}) do why[l.q.id] = l.why end
+		check("company: not when you took them some other way", not Where(p, "do951") and why[951] == "danger", table.concat(Kinds(p), " ") .. " " .. tostring(why[951]))
+		MarchingOrdersCharDB.rode = { [951] = 20 }
+		G.px, G.py = 0.05, 0.5
+		Fresh()
+		p = L.Build(60)
+		check("company: and not once you've left the camp behind", not Where(p, "do951"), table.concat(Kinds(p), " "))
+		MarchingOrdersCharDB.rode = nil
+		G.px, G.py = 0.5, 0.52
+		-- what's left of a quest you hold is what counts for its danger, like for its time
+		G.quests = {}
+		Quest(951, { O("Keg", 5, 4) })
+		base[950] = nil
+		Fresh()
+		p = L.Build(60)
+		check("company: one keg to go isn't five kegs' danger", Where(p, "do951") ~= nil and not Rider(p, 951).rides, table.concat(Kinds(p), " "))
+		G.quests = {}
+		Quest(951, { O("Keg", 5, 0) })
+		Fresh()
+		p = L.Build(60)
+		check("company: all five still are", not Where(p, "do951"), table.concat(Kinds(p), " "))
+		-- a rider whose company left the list goes too, with what it opens
+		local a, b, c, d = { q = { id = 1 } }, { q = { id = 2 }, rides = 7 }, { q = { id = 3 }, rides = 1 }, { q = { id = 4 } }
+		local follows = Q.Follows
+		Q.Follows = function(id) return id == 2 and { 4 } or {} end
+		local route = { { at = { c = 0, x = 0, y = 0 }, sec = 0, travel = 0 } }
+		for _, w in ipairs({ a, b, c, d }) do route[#route + 1] = { work = w, q = w.q, kind = "do", at = { c = 0, x = 0, y = 0 }, sec = 10, travel = 0 } end
+		local r2, w2 = L.Unride(route, { a, b, c, d }, 40)
+		Q.Follows = follows
+		check("company: a rider goes when its company has gone, and so does what it opens", #w2 == 2 and w2[1] == a and w2[2] == c and #r2 == 3, #w2 .. " " .. #r2)
+		base[950], base[951] = nil, nil
+		ns.Danger, ns.Peril.At = dangerWas, perilWas
+		G.quests = {}
+	end
+
+	-- Grabbed at once
+
+
+	do
+		local perilWas = ns.Peril.At
+		ns.Peril.At = function() return nil end
+		base[960] = "East Hunt^20^15^1500^^^^1,500,500,Farmer^1,500,500,Farmer^k:6:Stag:1,800,500"
+		base[961] = "West Roots^20^15^1500^^^^1,500,400,Herder^1,500,400,Herder^o:6:Root:1,200,400"
+		G.quests, G.px, G.py = {}, 0.5, 0.502
+		local hadOne = base[901]
+		base[901], base[902] = nil, nil
+		MarchingOrdersDB.options.atonce = false
+		Fresh()
+		p = L.Build(60)
+		local late = Where(p, "get961") and Where(p, "hand960") and Where(p, "get961") > Where(p, "hand960")
+		check("at once: (as it was: the second pick-up comes when the list is back in town)", late, table.concat(Kinds(p), " "))
+		local before = p and p.seconds or 0
+		MarchingOrdersDB.options.atonce = nil
+		Fresh()
+		p = L.Build(60)
+		check("at once: both are picked up before you leave town the first time", Where(p, "get961") and Where(p, "get961") < Where(p, "do960") and Where(p, "get960") < Where(p, "do960") and p.early == 1, table.concat(Kinds(p), " "))
+		check("at once: for no more than a few steps", p and math.abs(p.seconds - before) <= 45 * (p.slack or 1) + 1, string.format("%d against %d", p and p.seconds or 0, before))
+		-- not before what opens it is handed in
+		base[962] = "West Roots Again^20^15^1500^^^^1,500,400,Herder^1,500,400,Herder^o:6:Root:1,200,400^960"
+		base[961] = nil
+		Fresh()
+		p = L.Build(60)
+		check("at once: what opens with a hand-in is picked up after it", Where(p, "get962") and Where(p, "get962") > Where(p, "hand960"), table.concat(Kinds(p), " "))
+		base[962] = nil
+		-- what starts the moment you take it: right before it's done, not sooner
+		base[961] = "West Roots^20^15^1500^^^^1,500,400,Herder^1,500,400,Herder^o:6:Root:1,200,400"
+		base[963] = "Walk Him Home^20^15^1500^^^^1,500,400,Lost Boy^1,200,400,Mother^e:1:Escort the Lost Boy home:1,200,400"
+		ns.NoAutoAccept[963] = true
+		Fresh()
+		p = L.Build(60)
+		check("at once: an escort's pick-up isn't moved up front, it's the stop before the escort", Where(p, "get963") and Where(p, "do963") == Where(p, "get963") + 1, table.concat(Kinds(p), " "))
+		-- (and when the cheapest place for it was earlier: the same list with that pick-up as its first stop)
+		local route, rest = { { at = L.Inner.State().here, sec = 0, travel = 0 } }, {}
+		for _, st in ipairs(p.stops) do rest[#rest + 1] = st end
+		route[2] = table.remove(rest, (Where(p, "get963")))
+		for _, st in ipairs(rest) do route[#route + 1] = st end
+		local tooSoon, n = route[2].q.id == 963 and route[3].q.id ~= 963, #route
+		local fixed = L.AtOnce(route, 0, 0, 40)
+		local got, done
+		for i, st in ipairs(fixed) do if st.q and st.q.id == 963 then if st.kind == "get" then got = i elseif st.kind == "do" then done = i end end end
+		check("at once: an escort picked up stops too soon is picked up right before it instead", tooSoon and got and done == got + 1 and #fixed == n, tostring(got) .. " " .. tostring(done))
+		ns.NoAutoAccept[963] = nil
+		base[960], base[961], base[963] = nil, nil, nil
+		base[901], base[902] = hadOne, "Wolf Pelts^20^15^1100^^^^1,505,500,Farmer Wife^1,505,500,Farmer Wife^i:20:Wolf Pelt:1,560,500:Wolf"
+		ns.Peril.At = perilWas
+		G.quests, G.px, G.py = {}, 0.5, 0.52
+	end
+
+	-- Five levels below you and no further, for what gets picked up
+
+	do
+		local perilWas = ns.Peril.At
+		ns.Peril.At = function() return nil end
+		base[99701] = "Old Chore^14^10^1800^^^^1,500,500,Farmer^1,500,500,Farmer^k:4:Rat:1,540,500"
+		base[99702] = "Fresher Chore^15^10^1800^^^^1,500,500,Farmer^1,500,500,Farmer^k:4:Mouse:1,540,505"
+		G.quests = {}
+		Fresh()
+		p = L.Build(60)
+		check("levels: a quest five below you is picked up, one six below isn't", Where(p, "get99702") and Where(p, "hand99702") and not Where(p, "get99701") and not Where(p, "do99701"), table.concat(Kinds(p), " "))
+		check("levels: the two fast ways to play look five levels down, See it all further", L.STYLES[1].low == 5 and L.STYLES[2].low == 5 and L.STYLES[3].low > 5)
+		Quest(99701, { O("Rat slain", 4, 1) })
+		Fresh()
+		p = L.Build(60)
+		check("levels: one you hold is finished whatever its level", Where(p, "do99701") and Where(p, "hand99701"), table.concat(Kinds(p), " "))
+		G.quests = {}
+		MarchingOrdersCharDB.guide = "all"
+		Fresh()
+		p = L.Build(60)
+		check("levels: See it all still takes the one six below", Where(p, "get99701") ~= nil, table.concat(Kinds(p), " "))
+		MarchingOrdersCharDB.guide = nil
+		base[99701], base[99702] = nil, nil
+		ns.Peril.At = perilWas
+		G.quests = {}
+	end
 
 	-- trainers in the starting valleys only know the first spells
 	local novice, town = { "HUNTER", 1426, 0.2918, 0.6745, "Thorgas Grimson", "A" }, { "HUNTER", 1426, 0.4581, 0.5304, "Grif Wildheart", "A" }

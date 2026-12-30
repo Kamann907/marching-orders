@@ -259,3 +259,83 @@ ns:On("MarchingOrders_Ready", function()
 		end))
 	end
 end)
+
+------------------------------------------------------------------------
+-- The record of lists
+------------------------------------------------------------------------
+-- Every list as it was made, and every stop that left one for another reason than being done. For the review.
+
+-- One line each in the character's own saved file, the last KEEP of
+-- them, and only while "Record my play" is on. Nothing leaves the PC.
+--   time|L|level|map|x|y|how|why|quests|minutes|xp|rested|log|stops|left|near
+--       how: new, hold (a list remade around the stop you're on), shared (the lead's), trip.  why: what set it off, when known
+--       stops: g95122 pick up, d do, h hand in, r run, b buy, t:inn a town stop; a "/" before a way of three minutes and more;
+--              a "+" behind a quest that's only on it in company (Core/Loop.lua, In company)
+--       left: what you hold that isn't on it, id=why.  near: what the people around you give that isn't on it, id=why
+--   time|R|level|what|quest|why      a stop gone: click (skipped by hand), absent (its giver wasn't found), mate (one of the others left it
+--                                    out), dropped (it's not in your log any more)
+local LL = {}
+ns.ListLog = LL
+
+local KEEP = 150
+local LETTER = { get = "g", ["do"] = "d", hand = "h", run = "r", buy = "b" }
+local LONG = 180
+
+function LL.On() return ns.char and ns.Recorder and ns.Recorder.IsActive() and true or false end
+
+local function Add(line)
+	local log = ns.char.listLog or {}
+	ns.char.listLog = log
+	log[#log + 1] = line
+	if #log > KEEP + 30 then -- (in one go, not one by one)
+		local keep = {}
+		for i = #log - KEEP + 1, #log do keep[#keep + 1] = log[i] end
+		ns.char.listLog = keep
+	end
+end
+
+local function Pairs(list, id, why)
+	local out = {}
+	for _, l in ipairs(list or {}) do
+		local q = id(l)
+		if q then out[#out + 1] = q .. "=" .. tostring(why(l) or "?"):gsub("[|,=]", " ") end
+	end
+	return table.concat(out, ",")
+end
+
+-- A list was made (Core/Loop.lua, New).
+function LL.Made(p)
+	if not (LL.On() and p and p.stops) then return end
+	local m, x, y = ns.GetPlayerMapPos()
+	local stops = {}
+	for _, s in ipairs(p.stops) do
+		local id = s.q and s.q.id or 0
+		local what = s.kind == "town" and ("t:" .. tostring(s.work and s.work.errand and s.work.errand.key or "?")) or (LETTER[s.kind] or "?") .. id
+		if s.work and s.work.rides and s.kind == "do" then what = what .. "+" end
+		stops[#stops + 1] = ((s.travel or 0) >= LONG and "/" or "") .. what
+	end
+	local rested = GetXPExhaustion and GetXPExhaustion()
+	Add(table.concat({ time(), "L", ns.PlayerLevel(), m or 0, x and math.floor(x * 10000 + 0.5) or 0, y and math.floor(y * 10000 + 0.5) or 0,
+		tostring(p.how or "new"), tostring(p.because or ""):gsub("|", " "), p.quests or 0, math.floor((p.seconds or 0) / 60), math.floor((p.xp or 0) + (p.kills or 0)),
+		ns.Util.AreNumbers(rested) and rested or 0, p.here and p.here.log or 0, table.concat(stops, ","),
+		Pairs(p.left, function(l) return l.q and l.q.id end, function(l) return l.why end),
+		Pairs(p.near, function(l) return l[1] end, function(l) return l[2] end) }, "|"))
+end
+
+-- A stop left the list unfinished.
+function LL.Gone(what, id, why)
+	if not LL.On() then return end
+	Add(table.concat({ time(), "R", ns.PlayerLevel(), tostring(what or "?"), tonumber(id) or 0, tostring(why or "?") }, "|"))
+end
+
+-- The lines since `since`, as { t, kind, fields = { ... } }, the latest last (tools and tests).
+function LL.Read(since)
+	local out = {}
+	for _, line in ipairs(ns.char and ns.char.listLog or {}) do
+		local f = {}
+		for part in (line .. "|"):gmatch("([^|]*)|") do f[#f + 1] = part end
+		local t = tonumber(f[1])
+		if t and t >= (since or 0) then out[#out + 1] = { t = t, kind = f[2], fields = f, line = line } end
+	end
+	return out
+end

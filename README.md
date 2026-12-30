@@ -1,6 +1,6 @@
 # Marching Orders
 
-The source of MarchingOrders v0.70.4: the addon (Core, UI, Data, Routes, Media), its tests (`lua5.1 tests/run.lua`) and the tools that make the data.
+The source of MarchingOrders v0.71.1: the addon (Core, UI, Data, Routes, Media), its tests (`lua5.1 tests/run.lua`) and the tools that make the data.
 
 Marching Orders is free software under the GNU General Public License v3.0 (see LICENSE). Made by Kamann907 with Claude (Anthropic).
 This repository is its source, with the tests and the tools that make the data. It gets each version that goes to CurseForge: https://www.curseforge.com/wow/addons/marching-orders

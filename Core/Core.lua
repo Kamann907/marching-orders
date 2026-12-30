@@ -283,6 +283,15 @@ end)
 -- What's new: one short chat note the first time a new version loads, so you know what to look for.
 ------------------------------------------------------------------------
 ns.WHATS_NEW = {
+	["0.71.1"] = {
+		all = "Your list now picks up quests down to five levels below you, not seven: the game pays a quest in full down to five below, 80% at six and 60% at seven. A quest already in your log is still finished whatever its level, and \"See it all\" looks as far down as before.",
+	},
+	["0.71.0"] = {
+		all = "Less back and forth. Whatever a town gives for your list, you now pick up the first time you're there: a pick-up used to stand wherever it cost the least, and that was often the second or third time through the same town. What lies between creatures another quest on your list has you kill anyway is on that list too, in one go (powder kegs between the pirates you're sent to kill), as long as nobody there is more than two levels above you. A quest left out as not worth the walk gets a second look when the list is done: if the way there is on it by then, so is the quest. An escort is picked up right before you walk it, not stops earlier. A quest in your log that's nearly done counts as that for its danger, not as if you hadn't started. With \"Record my play\" on, every list is written into your own saved file as it was made, so a problem with one can be traced: it stays on your PC. And a line in the quest box that was cut off (\"Get Ghostmaw's Fang...\") fits now.",
+	},
+	["0.70.5"] = {
+		all = "Fixes from an afternoon of two friends on one list. A stop for an inn or a flight path is behind you the moment you've made the inn your home or learned the path: it could stand in your quest box for minutes. A quest that wants a profession you've dropped is no longer on your list to hand in: the clean-up page has it now, with the reason. \"Somebody isn't here\" asks before it does anything: in a tower or a house the one you're looking for may be a floor above you, so a click takes your list on, and it only goes on by itself after three minutes of looking. And two of you on one list get a new list when only a few far-away things are left, the way one alone does.",
+	},
 	["0.70.4"] = {
 		all = "A line in the quest box that was cut off (\"There's only one...\") fits now.",
 	},

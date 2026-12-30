@@ -66,7 +66,7 @@ if mode == "one" then
 	G.level, G.xp, G.maxXP = level, 0, 106300
 	G.mapID, G.px, G.py = tonumber(os.getenv("MAP") or "") or here.m, tonumber(os.getenv("X") or "") or here.x, tonumber(os.getenv("Y") or "") or here.y
 	if AT < math.huge then
-		db.loopList, db.loop, db.loopSkips, db.loopGot, db.byRoad = nil, nil, {}, nil, false
+		db.loopList, db.loop, db.loopSkips, db.loopGot, db.byRoad, db.rode = nil, nil, {}, nil, false, nil
 		local deaths = {}
 		for _, d in ipairs(db.deaths or {}) do if d.t <= AT then deaths[#deaths + 1] = d end end
 		db.deaths = deaths
@@ -92,6 +92,12 @@ if mode == "one" then
 	end
 	for id in pairs(ns.QuestLines) do local q = Q.Get(id) if q and not G.quests[id] and q.level > 0 and q.level < level - 12 then G.quests[id] = { done = true } end end
 	if os.getenv("ROAD") == "0" then ns.db.options.road = false end
+	-- the planner's newer rules, each to be switched off: the same moment without it (COMPANY=0: no quest rides on another one's kills;
+	-- AGAIN=0: no second look at what wasn't worth its way; ATONCE=0: pick-ups stay where they cost the least, not at the first visit)
+	if os.getenv("LOW") then for _, st in ipairs(L.STYLES) do st.low = tonumber(os.getenv("LOW")) end end -- (levels below you a quest may be: 7 as shipped)
+	if os.getenv("COMPANY") == "0" then ns.db.options.company = false end
+	if os.getenv("AGAIN") == "0" then ns.db.options.again = false end
+	if os.getenv("ATONCE") == "0" then ns.db.options.atonce = false end
 	if os.getenv("SAY") then L.Say = function(t) print(t) end end
 	local human = not os.getenv("BOARD")
 	if human then print(string.format("level %d at %s (%.1f, %.1f), %d handed in, %d in the log%s", level, tostring(G.mapID), G.px * 100, G.py * 100, done, held, AT < math.huge and "  as of " .. Clock(AT) or "")) end
@@ -101,6 +107,11 @@ if mode == "one" then
 	if not p then print("NOLIST " .. tostring(why)) os.exit(0) end
 	local Area = L.Area or function(m) return m end -- (builds before v0.70.0 have no L.Area: this tool scores them too)
 	local on, zones, nz = {}, {}, 0
+	local later, off = {}, false
+	for _, s in ipairs(p.stops) do
+		if (s.travel or 0) > 90 then off = true end
+		if s.kind == "get" and off and state[s.q.id] ~= "log" then later[s.q.id] = true end
+	end
 	for _, s in ipairs(p.stops) do
 		on[s.q.id] = true
 		for _, q in ipairs(s.work and s.work.runs or {}) do on[q.id] = true end
@@ -131,7 +142,10 @@ if mode == "one" then
 		id = tonumber(id)
 		local q = Q.Get(id)
 		local reason
-		if on[id] then reason = "on the list"
+		if on[id] and os.getenv("LATE") and later[id] then
+			local can, cant = Q.Can(id)
+			reason = not can and cant == "first" and "opens later (the list has what opens it)" or "on the list, picked up later"
+		elseif on[id] then reason = "on the list"
 		elseif not q then reason = "not in the data"
 		else
 			local can, cant, first = Q.Can(id)

@@ -39,9 +39,10 @@ local QUESTS = {
 	[110] = "Long Line One^20^15^1200^^^^1,499,499,Old Oz^1,499,499,Old Oz^k:5:Marsh Rat:1,510,520",
 	[112] = "An Old Favor^20^15^1500^p^^^1,505,505,Elder Eve^1,505,505,Elder Eve^k:5:Field Rat:1,515,505", -- (nobody can plan on getting it: it takes a reputation)
 	[111] = "Long Line Two^20^15^2200^^^^1,499,499,Old Oz^1,499,499,Old Oz^k:5:Marsh Toad:1,512,522^^110",
+	[113] = "Camp Herbs^20^15^900^s^^^1,503,503,Camper Cy^1,503,503,Camper Cy^k:1:Herb Lesson:1,503,503^^^^^^^^s182>1,x", -- (wants Herbalism)
 }
 local OBJ = { [101] = { "Gray Wolf slain", 10 }, [102] = { "Wolf Fang", 12 }, [103] = { "Old Greyback slain", 1 }, [104] = { "Silverleaf Bundle", 6 }, [105] = { "Brown Bear slain", 8 },
-	[106] = { "Road Bandit slain", 12 }, [107] = { "Chief Rook slain", 1 }, [109] = { "Farland Spider slain", 10 }, [110] = { "Marsh Rat slain", 5 }, [111] = { "Marsh Toad slain", 5 }, [112] = { "Field Rat slain", 5 } }
+	[106] = { "Road Bandit slain", 12 }, [107] = { "Chief Rook slain", 1 }, [109] = { "Farland Spider slain", 10 }, [110] = { "Marsh Rat slain", 5 }, [111] = { "Marsh Toad slain", 5 }, [112] = { "Field Rat slain", 5 }, [113] = { "Herb Lesson", 1 } }
 
 local CLASS = { HUNTER = { "Hunter", 3 }, WARRIOR = { "Warrior", 1 }, MAGE = { "Mage", 8 } }
 
@@ -602,6 +603,79 @@ do
 		if standalone then print(string.format("round %d: %d players, %d turns, %d minutes, %.1f messages a minute each, %d bytes a minute each", round, n, turn, (W.now - start) / 60, rate, W.bytes / #list / ((W.now - start) / 60))) end
 		New()
 	end
+end
+
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+do
+	local function Trades(c, ...) local list = { ... } c.ns.Professions.List = function() return list end end
+	local function Pair(tradeA, tradeB, holdsB)
+		local a = Client("Ann", "HUNTER", 20)
+		local b = Client("Bob", "WARRIOR", 20)
+		Trades(a, { name = tradeA, rank = 60, max = 75 })
+		Trades(b, { name = tradeB, rank = 60, max = 75 })
+		a.fire("PLAYER_LOGIN") b.fire("PLAYER_LOGIN")
+		Run(20)
+		a.Accept(113) a.Have(113, 1) -- (done long ago, with the Herbalism of that day)
+		if holdsB then b.Accept(113) b.Have(113, 1) end
+		Run(10)
+		Party(a, b)
+		Run(10)
+		a.Card("Bob has Marching Orders too").fn()
+		Run(4)
+		b.Card("Ann wants to quest together").fn()
+		Run(20)
+		return a, b
+	end
+	--
+	local a, b = Pair("Herbalism", "Herbalism", true)
+	local hand = a.Stop("hand", 113)
+	check("dropped profession: with it, both hand the quest in", a.ns.Party.Leads() and a.List() == b.List() and hand and hand.who[a.ns.Party.Me()] and hand.who[b.ns.Party.Me()] and true or false, a.List() .. " | " .. b.List())
+	New()
+	a, b = Pair("Tailoring", "Herbalism", true)
+	hand = a.Stop("hand", 113)
+	check("dropped profession: the one who plans has dropped it: only the other one's stop", a.ns.Party.Leads() and a.List() == b.List() and hand and not hand.who[a.ns.Party.Me()] and hand.who[b.ns.Party.Me()] and true or false, a.List() .. " | " .. b.List())
+	New()
+	a, b = Pair("Herbalism", "Tailoring", true)
+	hand = a.Stop("hand", 113)
+	local m = a.ns.Party.Mates()[1]
+	check("dropped profession: the other one has dropped it: nothing said about it, no stop for him", a.ns.Party.Leads() and m and m.log and m.log[113] == nil and hand and hand.who[a.ns.Party.Me()] and not hand.who[b.ns.Party.Me()] and true or false,
+		a.List() .. " | " .. b.List())
+	New()
+	a, b = Pair("Tailoring", "Tailoring", false)
+	local why
+	for _, l in ipairs(a.ns.Loop.Plan().left or {}) do if l.q.id == 113 then why = l.why end end
+	check("dropped profession: nobody can hand it in: not on the list, and the reason is kept", a.ns.Party.Leads() and a.List() ~= "" and a.List() == b.List() and not a.Stop("hand", 113) and not a.Stop("do", 113) and why == "skill", a.List() .. ": " .. tostring(why))
+	check("dropped profession: no errors", Errors(a) and Errors(b), select(2, Errors(a)) or select(2, Errors(b)))
+
+	--
+
+
+	local p = a.ns.Loop.Plan()
+	local get
+	for _, s in ipairs(p.stops) do if s.kind == "get" and s.who and s.who[a.ns.Party.Me()] and s.who[b.ns.Party.Me()] then get = get or s end end
+	local far
+	a.Accept(108) -- (a letter for Farland, the next map)
+	Run(30)
+	p = a.ns.Loop.Plan()
+	far = a.Stop("hand", 108)
+	get = nil
+	for _, s in ipairs(p.stops) do if s.kind == "get" and s.who and s.who[a.ns.Party.Me()] and s.who[b.ns.Party.Me()] then get = get or s end end
+	check("leftovers in company: a letter for the next map and something to pick up", far ~= nil and get ~= nil and a.List() == b.List(), a.List() .. " | " .. b.List())
+	if far and get then
+		local serial = p.serial
+		far.travel = math.max(far.travel or 0, 600)
+		p.stops = { get, far }
+		local pb = b.ns.Loop.Plan()
+		pb.stops = { (b.Stop("get", get.q.id)), (b.Stop("hand", 108)) }
+		a.Accept(get.q.id) b.Accept(get.q.id)
+		Run(40)
+		local now = a.ns.Loop.Plan()
+		check("leftovers in company: the one who plans makes a new list", now and now.serial ~= serial and #now.stops > 1, a.List())
+		check("leftovers in company: and the other one gets it", a.List() == b.List() and b.ns.Party.Follows() ~= nil, a.List() .. " | " .. b.List())
+		check("leftovers in company: no errors", Errors(a) and Errors(b), select(2, Errors(a)) or select(2, Errors(b)))
+	end
+	New()
 end
 
 ------------------------------------------------------------------------

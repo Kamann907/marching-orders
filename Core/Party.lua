@@ -280,8 +280,11 @@ function P.SayLog(full)
 	local ids = ns.Loop.LogIDs()
 	table.sort(ids)
 	for _, id in ipairs(ids) do
-		now[id] = Entry(id, ns.Loop.State(id))
-		if full or said[id] ~= now[id] then out[#out + 1] = now[id] end
+		-- (one for a profession you've dropped is nobody's business: whoever plans would send you to hand it in)
+		if not ns.Quests.Lacks(ns.Quests.Get(id)) then
+			now[id] = Entry(id, ns.Loop.State(id))
+			if full or said[id] ~= now[id] then out[#out + 1] = now[id] end
+		end
 	end
 	if not full then
 		for id in pairs(said) do if not now[id] then out[#out + 1] = Entry(id) end end

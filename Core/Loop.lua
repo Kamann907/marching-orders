@@ -16,9 +16,12 @@ ns.Loop = L
 -- cut = how much of the loop's pace a detour has to pay, trip = what a long way off and all there is to do there have to pay, against plain killing, low = how far below you a quest may be.
 -- hubs = town by town (below, "Town by town"): everything a zone's towns give, and floor = the share of plain killing a quest has to pay for its own way to be on it (cut and trip
 -- are for a goal you go straight for, which is still built quest by quest).
+-- hand-ins say the same), and on the audit's lists with the lower quests left open the ones 7 below made 10 to 13k XP an hour of their
+-- own work against 16 to 20k at your level. With 5 a list pays half a percent to a percent more an hour, both sides. A quest you hold
+-- is finished whatever its level: this is about what gets picked up.)
 L.STYLES = {
-	{ key = "fast", name = "Fastest", about = "A zone that fits your level, town by town. Leaves out only what isn't worth the walk.", ahead = 120, cut = 0.33, trip = 1.5, low = 7, hubs = true, floor = 0.5 },
-	{ key = "dungeons", name = "Fast + dungeons", about = "Lines up a dungeon's quests, then sends you in when it pays.", ahead = 200, cut = 0.33, trip = 1, low = 7, dungeons = true, hubs = true, floor = 0.5 },
+	{ key = "fast", name = "Fastest", about = "A zone that fits your level, town by town. Leaves out only what isn't worth the walk.", ahead = 120, cut = 0.33, trip = 1.5, low = 5, hubs = true, floor = 0.5 },
+	{ key = "dungeons", name = "Fast + dungeons", about = "Lines up a dungeon's quests, then sends you in when it pays.", ahead = 200, cut = 0.33, trip = 1, low = 5, dungeons = true, hubs = true, floor = 0.5 },
 	{ key = "all", name = "See it all", about = "Every quest in the zone, story and all, before you move on.", ahead = 240, cut = 0, low = 11, hubs = true, floor = 0 },
 }
 local FLY, FLY_COST, BOARD = 22, 40, 12 -- a flight nobody has timed: yards a second as the crow flies; seconds to talk, take off and land; to talk
@@ -389,6 +392,7 @@ ns:On("MarchingOrders_Paths", function(wrong)
 	local to = t and t.flight and t.to
 	if to and wrong[to:lower()] then
 		ns.Flight.Hold()
+		L.because = "no flight path"
 		ns.Notify("No flight to " .. to .. " yet", "You've been there, but you don't have the flight path. Your loop is planned again without it.", "Interface\\Icons\\Ability_Mount_Gryphon_01", "quests")
 		L.Make(nil, "hold")
 	else -- (the flight you came for goes first: then it waits until you're down)
@@ -767,7 +771,10 @@ end
 -- Where someone stands with a quest: "ready", "has", "can" (pick it up), or nil: it's not for them.
 local function Stand(id, m, assume)
 	if not m then
-		if S.mine[id] then return ns.QuestReady(id) and "ready" or "has" end
+		if S.mine[id] then
+			if ns.Quests.Lacks(ns.Quests.Get(id)) then return nil end -- (it wants a profession you've dropped: nothing in it for you)
+			return ns.QuestReady(id) and "ready" or "has"
+		end
 		return ns.Quests.Can(id, assume or S.done, S.own) and "can" or nil
 	end
 	local e = m.log[id]
@@ -802,6 +809,7 @@ local function Within(q) return q and q.door and not q.taker and true or false e
 -- of you come first. who = { [key] = true }: the ones a stop is for.
 local function TeamWork(q, assume)
 	local id, me = q.id, ns.Party.Me()
+	local lacks = S.mine[id] and ns.Quests.Lacks(q) or nil
 	local get, hand, need, holder, inLog, xp = {}, {}, {}, false, false, 0
 	for i = 0, #S.team do
 		local m = S.team[i] -- (nothing at 0: that's you)
@@ -817,7 +825,7 @@ local function TeamWork(q, assume)
 			if state ~= "ready" then need[#need + 1] = { key = key, m = m, has = state == "has" } end
 		end
 	end
-	if not next(hand) then return nil, "none" end
+	if not next(hand) then return nil, lacks and "skill" or "none" end
 	local giver = q.giver and World(q.giver.m, q.giver.x, q.giver.y)
 	local taker = q.taker and World(q.taker.m, q.taker.x, q.taker.y)
 	local work = { q = q, xp = math.floor(xp / (#S.team + 1)), kills = 0, stops = {}, inLog = inLog, who = hand }
@@ -864,7 +872,7 @@ local function TeamWork(q, assume)
 				end
 			end
 		end
-		if S.mine[id] and #q.parts == 0 and #mine > 0 and not ns.QuestReady(id) then
+		if S.mine[id] and not lacks and #q.parts == 0 and #mine > 0 and not ns.QuestReady(id) then
 			local at = Marker(id)
 			if at then Stop("do", { at }, GO, { [me] = true }, nil, U.SafeString(mine[1].text)) end
 		end
@@ -880,6 +888,8 @@ local function MakeWork(id, assume)
 	local q = ns.Quests.Get(id)
 	if S.team and q then return TeamWork(q, assume) end
 	local inLog = (S.mine or S.held)[id] or false
+	-- It wants a profession you don't have any more: nobody takes it from you like that, whatever the log says about its parts.
+	if inLog and q and ns.Quests.Lacks(q) then return nil, "skill" end
 	local ready = inLog and ns.QuestReady(id)
 	if not q then
 		-- Not in the data (a brand-new quest): the game's marker is still good for handing it in.
@@ -925,6 +935,7 @@ local function MakeWork(id, assume)
 				work.kills = work.kills + kills
 				work.risk = (work.risk or 0) + L.Met(who)
 				Stop("do", places, sec + L.Met(who) * DEATH, part, p and p.text, p and p.need and (p.need - p.have) or nil)
+				work.stops[#work.stops].share = p and p.left or nil -- (how much of it is still open: its danger is that much, like its time)
 			end
 		end
 		if inLog and #q.parts == 0 and #objectives > 0 then
@@ -974,6 +985,162 @@ local function Buried(w)
 	return false
 end
 
+-- In company.
+
+
+
+-- The guards around a thing are no fights of their own when another quest on the list has you kill them anyway. What that quest counts
+-- already comes off: the time, and the danger as far as it's the same fight. What's left has to stay under the limit like anything
+-- else, so nothing gets on a list this way that is too much by itself: no elites, nobody more than two levels above you.
+-- Such a quest rides (w.rides = the other quest): it's only on a list that has that one too (Settle), and goes when that one goes
+-- (L.Unride). ns.db.options.company = false turns it off (tools: the same list without it, to compare).
+do
+local C = { CAMP = 110, PILE = 45, STAY = 400, ABOVE = 2, HOLD = 1.6 } -- yards: one camp, one pile of guards, still there; levels its guards may be above you; the limit while you're at it
+local function Gap(places, spots) -- yards between the nearest two
+	local best
+	for _, a in ipairs(places) do
+		for _, b in ipairs(spots) do
+			if a.c == b.c then
+				local d = U.Distance(a.x, a.y, b.x, b.y)
+				if not best or d < best then best = d end
+			end
+		end
+	end
+	return best
+end
+local function Is(who, part) -- is that one what this part is after?
+	if not who then return false end
+	if who.name and who.name == part.name then return true end
+	for _, m in ipairs(part.mobs or {}) do if who.name and who.name == m[1] or who.id and who.id == m[2] then return true end end
+	return false
+end
+-- The danger of w that's left when the quest `a` is on the list with it, and what comes off each of its stops: nil when a is no help.
+local function With(w, mine, a, assume)
+	local id = a.id
+	local held = (S.mine or S.held)[id]
+	if a.elite or a.dungeon or a.door or #a.parts == 0 then return nil end
+	if held then if Ready(id) then return nil end
+	elseif a.level > S.level + 3 or a.level < S.level - S.style.low then return nil end
+	-- (the places first: of all the quests at your level one or two are in this camp)
+	local close = false
+	for _, pa in ipairs(a.parts) do
+		if not close and pa.spots[1] and (pa.lv or pa.near) then
+			for _, b in ipairs(mine) do if pa.spots[1].m == b.s.places[1].m then close = true end end
+		end
+	end
+	if not close then return nil end
+	if L.IsSkipped(id) or not held and (TooHard(a) or L.Unwanted(id) or not Open(id, assume)) then return nil end
+	local _, _, share = Missing(a, held and Objectives(id) or {}, {}, held)
+	local own, kills, piles = 0, {}, {}
+	for i, pa in ipairs(a.parts) do
+		local left = held and share and share[i] or 1
+		if pa.kind ~= "q" and left > 0 then
+			own = own + PartRisk(pa, left, a)
+			local spots = Places(pa.spots)
+			if (pa.kind == "k" or pa.kind == "i") and pa.lv and not pa.elite then kills[#kills + 1] = { part = pa, spots = spots, n = (pa.fights or pa.work) * left, each = Lost(pa.lv, false, 1) }
+			elseif pa.near and pa.kind ~= "v" then piles[#piles + 1] = { part = pa, spots = spots, n = (Guards(pa, left)) } end
+		end
+	end
+	if own >= TOOMUCH then return nil end -- (it wouldn't be on a list itself)
+	local risk, cut, any = 0, {}, false
+	for n, b in ipairs(mine) do
+		local fights, off = b.fights, 0
+		local each = fights > 0 and b.guard / fights or 0
+		local shared = 0
+		for _, o in ipairs(piles) do -- the same guards: counted once
+			local d = fights > shared and o.n > 0 and Gap(b.s.places, o.spots)
+			if d and d <= C.PILE then
+				local n_ = math.min(fights - shared, o.n)
+				o.n, shared, off = o.n - n_, shared + n_, off + n_ * each
+			end
+		end
+		for _, k in ipairs(kills) do -- kills you need anyway: what each of those counts for itself comes off
+			local d = fights > shared and k.n > 0 and math.abs(k.part.lv - b.lv) <= 1 and Gap(b.s.places, k.spots)
+			if d and d <= C.CAMP then
+				local n_ = math.min(fights - shared, k.n)
+				k.n, shared, off = k.n - n_, shared + n_, off + n_ * math.min(each, k.each)
+			end
+		end
+		local met = b.met
+		for _, k in ipairs(kills) do if met > 0 and Is(b.who, k.part) then off, met = off + met, 0 end end -- (the one who stands in the way is the one you came for)
+		if off > 0 then any = true end
+		risk = risk + b.all + b.met - off
+		cut[n] = { sec = shared * b.sec + off * DEATH, kills = shared }
+	end
+	if not any then return nil end
+	return risk, cut
+end
+-- May this quest, too dangerous by itself (`risk`), be on a list in company? Then it's marked and its stops cost what's left.
+function L.Rides(w, risk, assume)
+	if S.team or S.reach or S.ahead or S.careful or S.only or not S.style.hubs or w.runs or w.q.elite or not w.stops[1] then return false end
+	if ns.db and ns.db.options and ns.db.options.company == false then return false end
+	local q, mine = w.q, {}
+	for _, s in ipairs(w.stops) do
+		local part = s.kind == "do" and s.part
+		if part then
+			local left = s.share or 1
+			local fights, guard, lv = Guards(part, left)
+			if part.elite or (part.lv or 0) > S.level + C.ABOVE or guard > 0 and (lv or 0) > S.level + C.ABOVE then return false end
+			local _, who = L.Quiet(s.places, part)
+			mine[#mine + 1] = { s = s, all = PartRisk(part, left, q), guard = guard, fights = part.lv and 0 or fights, lv = lv or 0, who = who, met = L.Met(who),
+				sec = S.kill * (ABOVE[math.max(0, (lv or 0) - S.level)] or 3) / S.group ^ 0.85 }
+		end
+	end
+	if #mine == 0 then return false end
+	-- You took it in company at this level and you're still out there: you finish it, whatever has become of the other one.
+	if w.inLog and ns.char and ns.char.rode and ns.char.rode[q.id] == S.level and risk < C.HOLD * TOOMUCH then
+		for _, b in ipairs(mine) do
+			for _, at in ipairs(b.s.places) do if at.c == S.here.c and U.Distance(at.x, at.y, S.here.x, S.here.y) <= C.STAY then w.stays = true return true end end
+		end
+	end
+	local best, least, cuts
+	local seen = { [q.id] = true }
+	local function Try(id)
+		if seen[id] then return end
+		seen[id] = true
+		local a = ns.Quests.Get(id)
+		local left, cut = nil, nil
+		if a then left, cut = With(w, mine, a, assume) end
+		if left and L.Say then L.Say(string.format("   in company? [%d] %s alone %.2f, with %s %.2f", q.level, q.name, risk, a.name, left)) end
+		if left and left < TOOMUCH and (not least or left < least) then best, least, cuts = id, left, cut end
+	end
+	for _, id in ipairs(S.log) do Try(id) end
+	for level = S.level - S.style.low, S.level + 3 do -- (what could be on a list at all: Candidates)
+		for _, id in ipairs(ns.Quests.AtLevel(level)) do Try(id) end
+		Breathe()
+	end
+	if not best then return false end
+	w.rides, w.alone, w.company = best, risk, least
+	for n, b in ipairs(mine) do
+		b.s.sec = math.max(b.s.sec * 0.15, b.s.sec - cuts[n].sec)
+		w.kills = math.max(0, w.kills - cuts[n].kills)
+	end
+	return true
+end
+-- Whatever rides on a quest that isn't on the list any more goes too, with what it opens. (After Trips: a whole trip can be dropped.)
+function L.Unride(route, works, total)
+	for _ = 1, 4 do
+		local on, out, list = {}, {}, {}
+		for _, w in ipairs(works) do on[w.q.id] = true end
+		for _, w in ipairs(works) do if w.rides and not on[w.rides] then out[w] = true list[#list + 1] = w end end
+		if #list == 0 then break end
+		local n = 0
+		while n < #list do
+			n = n + 1
+			for _, id in ipairs(ns.Quests.Follows(list[n].q.id)) do
+				for _, o in ipairs(works) do if o.q.id == id and not out[o] then out[o] = true list[#list + 1] = o end end
+			end
+		end
+		local left, rest = {}, {}
+		for _, w in ipairs(works) do if not out[w] then left[#left + 1] = w end end
+		for _, st in ipairs(route) do if not (st.work and out[st.work]) then rest[#rest + 1] = st end end
+		route, works = rest, left
+		total = L.Inner.Retime(route)
+	end
+	return route, works, total
+end
+end
+
 -- A quest as work: { q, xp, kills, value, inner, first, zone, stops = { { kind = "get"|"do"|"hand", places, sec, part, text } }, inLog }
 -- or nil and why not.
 local function Work(id, assume)
@@ -984,7 +1151,7 @@ local function Work(id, assume)
 		if w and not (S.only and S.wanted[id]) then
 			local risk = w.risk or 0
 			for _, s in ipairs(w.stops) do
-				if s.kind == "do" and s.part then risk = risk + PartRisk(s.part, s.full and s.left and s.full > 0 and s.left / s.full or 1, w.q) end
+				if s.kind == "do" and s.part then risk = risk + PartRisk(s.part, s.share or (s.full and s.left and s.full > 0 and s.left / s.full) or 1, w.q) end
 			end
 			if risk >= (S.careful or TOOMUCH) then -- (S.careful: the main road's own limit, tools/roadgen.lua)
 				-- The main road is worked out with the level you'll have by then (S.reach): too dangerous now and fine a level or two on, and it's
@@ -997,7 +1164,9 @@ local function Work(id, assume)
 					if then_ < S.careful * 0.8 then later = S.level break end
 				end
 				S.level = level
-				if later then w.gate = later else w, why = nil, "danger" end
+				if later then w.gate = later
+				elseif not L.Rides(w, risk, assume) then w, why = nil, "danger"
+				elseif Buried(w) then w, why = nil, "died" end
 			elseif Buried(w) then w, why = nil, "died" end
 		end
 		if w then
@@ -1173,6 +1342,90 @@ local function Early(route, total)
 		end
 	end
 	return route, total
+end
+
+-- Grabbed at once. The list
+-- who gives it and was sent off without it. Whatever a town gives for this list is picked up the first time the list is there: a few steps
+-- now, and it's in your log whatever becomes of the list later. Not what starts something the moment you take it (an escort), not before
+-- what opens it is handed in, and not when your log would run over on the way. held, room: quests in your log, and how many it takes.
+-- (ns.db.options.atonce = false: without.)
+do
+local TOWN, MOST = 200, 45 -- yards: one town; seconds it may cost
+local function Starts(q)
+	if ns.NoAutoAccept and ns.NoAutoAccept[q.id] then return true end
+	for _, part in ipairs(q.parts or {}) do
+		local k = part.kind
+		if k ~= "k" and k ~= "i" and k ~= "o" and k ~= "v" and k ~= "x" and k ~= "q" and ESCORT[(part.name or ""):match("^%S+") or ""] then return true end
+	end
+	return false
+end
+function L.AtOnce(route, total, held, room)
+	local on = not (ns.db and ns.db.options and ns.db.options.atonce == false)
+	local function In(o, s) return o.at.c == s.at.c and U.Distance(o.at.x, o.at.y, s.at.x, s.at.y) <= TOWN end
+	local function Fits(r)
+		local n = held or 0
+		for _, st in ipairs(r) do
+			if st.kind == "get" then
+				n = n + 1
+				if room and n > room then return false end
+			elseif st.kind == "hand" and not (st.work and st.work.runs) then n = n - 1 end
+		end
+		return true
+	end
+	local moved = 0
+	for j = 3, on and #route or 0 do
+		local s = route[j]
+		if s.kind == "get" and s.q and s.q.id > 0 and not (s.work and s.work.runs) and not Starts(s.q) then
+			local after = 1 -- not before what opens it is handed in
+			for i = 2, j - 1 do
+				local o = route[i]
+				if o.kind == "hand" and o.q then for _, id in ipairs(ns.Quests.Follows(o.q.id)) do if id == s.q.id then after = i end end end
+			end
+			-- the first time the list is in that town after that, and the last of the talking there; `work`: something is done before this pick-up
+			local to, work
+			for i = after, j - 1 do
+				local o = route[i]
+				if not to then
+					if In(o, s) then to = i end
+				elseif o.kind ~= "get" and o.kind ~= "hand" then work = true
+				elseif not work and In(o, s) then to = i end
+			end
+			if to and work then
+				local trial = {}
+				for i, st in ipairs(route) do trial[i] = st end
+				table.insert(trial, to + 1, table.remove(trial, j))
+				local t = Fits(trial) and Retime(trial)
+				if t and t - total <= MOST then route, total, moved = trial, t, moved + 1
+				elseif t then Retime(route) end -- (Retime writes the ways into the stops themselves: back to what they were)
+				Breathe()
+			end
+		end
+	end
+	-- And the other way round: what starts the moment you take it is taken when you're ready for it, right before it's done. (The cheapest
+	-- place for an escort's pick-up was now and then a stop or four before the escort itself.)
+	for _ = 1, 4 do
+		local did = false
+		for j = 2, #route - 1 do
+			local s = route[j]
+			if s.kind == "get" and s.q and Starts(s.q) and not (route[j + 1].q and route[j + 1].q.id == s.q.id) then
+				local k
+				for i = j + 1, #route do
+					if route[i].q and route[i].q.id == s.q.id then
+						if route[i].kind == "do" then k = i end
+						break
+					end
+				end
+				if k then
+					table.insert(route, k - 1, table.remove(route, j))
+					total, did = Retime(route), true
+					break
+				end
+			end
+		end
+		if not did then break end
+	end
+	return route, total, moved
+end
 end
 
 -- Quests you said no to. Kept with the character, so a logout doesn't bring them back. They return by themselves two
@@ -1771,9 +2024,11 @@ local function Settle(g, zone, parts, limit, errands)
 	for _, w in ipairs(parts) do if not g.placed[w.q.id] or w.behind then fresh[#fresh + 1] = w g.seen[w.q.id] = true end end
 	local hubs = Towns(fresh)
 	local round, waiting, away, lead = 0, {}, {}, 0
+	local outs = {} -- what wasn't worth its own way, for a second look when the list stands (at the end)
 	for _, w in ipairs(errands or {}) do if not g.seen[w.q.id] and (not g.leads or g.leads(w, zone)) then away[#away + 1] = { w = w } end end
 	-- the first place in the list a quest may start at: after what opens it, after the level it wants, where the log has room. nil: not yet.
 	local function From(e, route)
+		if e.w.rides and not g.placed[e.w.rides] then return nil end -- (only in company: In company, above)
 		local from = e.hold or 1
 		if e.w.behind then for i, s in ipairs(route) do if s.q and s.q.id == e.w.q.id then from = math.max(from, i) end end end -- (after its first part)
 		if e.after then from = math.max(from, IndexOf(route, e.after, "hand") or #route) end
@@ -1806,6 +2061,7 @@ local function Settle(g, zone, parts, limit, errands)
 		if S.reach and math.max(w.gate or 1, w.q.min or 1) > S.level then g.tied[w] = true end
 		for _, o in ipairs(pool) do
 			if o.w.first.c == last.c and U.Distance(o.w.first.x, o.w.first.y, last.x, last.y) < 700 then o.near = true end
+			if o.w.rides == w.q.id then o.score = nil end -- (its company is here)
 		end
 		if w.open then return end
 		for _, from in ipairs(w.runs or { w.q }) do g.done[from.id] = w.who or true end
@@ -1922,6 +2178,7 @@ local function Settle(g, zone, parts, limit, errands)
 			elseif alone or not Together(e, pool) then
 				table.remove(pool, pick)
 				g.out[#g.out + 1] = e.w
+				outs[#outs + 1] = e
 			end
 		end
 	end
@@ -1949,6 +2206,31 @@ local function Settle(g, zone, parts, limit, errands)
 		for _, e in ipairs(waiting) do e.score = nil away[#away + 1] = e end
 		Fill(away, true)
 	end
+	-- A second look. None of these was worth
+	-- its own way when its town's turn came. The list has grown since: the way out there may be on it by now for another town's quests,
+	-- and then it's worth it after all. Same floor as ever, counted against the list as it stands. (ns.db.options.again = false: without.)
+	if #outs > 0 and not (ns.db and ns.db.options and ns.db.options.again == false) then
+		for _ = 1, 2 do
+			local any = false
+			for i = #outs, 1, -1 do
+				local e = outs[i]
+				if e and #g.works < MANY and not g.placed[e.w.q.id] then
+					Score(e)
+					if e.slots and (e.score >= floor * (e.w.inLog and HELD or 1) or (e.w.goal and e.extra <= DETOUR)) and not Full(g.route, e.w, e.slots, g.held, g.room) then
+						if L.Say then L.Say(string.format("   second look: [%d] %s is worth it now: %d for %d s, %.2f against %.2f", e.w.q.level, e.w.q.name, e.w.value, e.extra, e.score, floor * (e.w.inLog and HELD or 1))) end
+						table.remove(outs, i)
+						for k = #g.out, 1, -1 do if g.out[k] == e.w then table.remove(g.out, k) end end
+						g.total = Place(g.route, e.w, e.slots)
+						e.w.again, any = true, true
+						local more = {}
+						Placed(e, more)
+						if #more > 0 then Fill(more, true) end
+					end
+				end
+			end
+			if not any then break end
+		end
+	end
 end
 
 -- The list as a plan (what Assemble hands back).
@@ -1958,9 +2240,12 @@ local function Listed(g, zone)
 	-- what's between one long way and the next is looked at once more as a whole, the way it came out in the end: under the floor, and it goes
 	local works = g.works
 	if not S.only then route, works, total = Trips(route, works, total, S.style.floor or FLOOR) end
+	route, works, total = L.Unride(route, works, total)
 	g.works = works
 	if #g.works == 0 then return nil end
 	route, total = Early(route, total)
+	local early
+	route, total, early = L.AtOnce(route, total, g.held, g.room)
 	local xp, fight, count = 0, 0, {}
 	for _, w in ipairs(g.works) do xp, fight = xp + w.xp, fight + (w.fight or 0) end
 	for _, s in ipairs(route) do
@@ -1974,7 +2259,7 @@ local function Listed(g, zone)
 	local quests = 0
 	for _, w in ipairs(g.works) do if not w.behind then quests = quests + 1 end end
 	local plan = { zone = home, seed = zone, xp = math.floor(xp), kills = math.floor(fight + rested), seconds = total, quests = quests, works = g.works,
-		travel = route[2] and route[2].travel or 0, leg = route[2] and route[2].leg, level = S.level, towns = true }
+		travel = route[2] and route[2].travel or 0, leg = route[2] and route[2].leg, level = S.level, towns = true, early = early }
 	table.remove(route, 1)
 	plan.stops, plan.total = route, #route
 	plan.rate = total > 0 and (plan.xp + plan.kills) / total * 3600 or 0
@@ -2272,6 +2557,20 @@ function L.Build(minutes, fixed, only, keep)
 		if w.inLog and not used[w.q.id] and (w.runs or (S.mine or S.held)[w.q.id]) then
 			for _, q in ipairs(w.runs and w.buys and w.runs or { w.q }) do
 				if not used[q.id] then left[#left + 1] = { q = q, why = w.buys and "buy" or "later", zone = w.zone, sec = w.inner, cost = w.cost } end
+			end
+		end
+	end
+	-- For the record (Core/Recorder.lua, the record of lists): what the people around you give that isn't on it, and why. { { quest, why } }
+	if ns.ListLog and ns.ListLog.On() then
+		plan.near = {}
+		for level = S.level - math.max(7, S.style.low), S.level + 5 do -- (a little below what the list looks at, too: "level" says why)
+			for _, id in ipairs(ns.Quests.AtLevel(level)) do
+				local q = not used[id] and not S.held[id] and #plan.near < 40 and ns.Quests.Get(id)
+				local at = q and q.giver and q.giver.m == S.here.m and World(q.giver.m, q.giver.x, q.giver.y)
+				if at and at.c == S.here.c and U.Distance(at.x, at.y, S.here.x, S.here.y) <= 400 and Open(id) then
+					local w = S.works[id]
+					plan.near[#plan.near + 1] = { id, L.IsSkipped(id) and "skipped" or TooHard(q) and "elite" or w == nil and "level" or w.why or w.rides and "company" or "walk" }
+				end
 			end
 		end
 	end
@@ -2646,6 +2945,7 @@ function L.Astray()
 	for i, o in ipairs(plan.stops) do
 		if i > 1 and o.kind ~= "town" and not before[o.q.id] and Travel(S.here, o.at) < t * 0.5 then
 			stray.stop = nil
+			L.because = "went another way"
 			L.Make(function(p)
 				if p and p.stops[1] then ns.Notify("Your loop goes on from here", "You went another way, so what's close by comes first now.", "Interface\\Icons\\INV_Misc_Map_01", "quests") end
 			end)
@@ -2686,6 +2986,11 @@ local serial = 0
 local function New(p)
 	serial = serial + 1
 	p.serial = serial
+	local rode, level = nil, ns.PlayerLevel()
+	for id, at in pairs(ns.char.rode or {}) do if at == level then rode = rode or {} rode[id] = at end end
+	for _, w in ipairs(p.works or {}) do if w.rides then rode = rode or {} rode[w.q.id] = level end end
+	ns.char.rode = rode -- (In company: what you took that way at this level)
+	if ns.ListLog then ns.Safe(ns.ListLog.Made, p) end -- (for the review: Core/Recorder.lua, the record of lists)
 end
 
 function Changed()
@@ -2847,7 +3152,13 @@ function L.Trim()
 	end
 	Learn(did)
 	local out = {}
-	for _, s in ipairs(keep) do if Dead(s, keep) then changed = true Log("dropped", s.q.id) else out[#out + 1] = s end end
+	for _, s in ipairs(keep) do
+		if Dead(s, keep) then
+			changed = true
+			Log("dropped", s.q.id)
+			if ns.ListLog then ns.ListLog.Gone(s.kind, s.q.id, "dropped") end
+		else out[#out + 1] = s end
+	end
 	plan.stops = out
 	return changed
 end
@@ -2902,7 +3213,8 @@ function L.Describe(s, short)
 				local from = s.part.mob and s.part.mob ~= what and (" from " .. s.part.mob) or ""
 				-- The thing's full name is on the line under it and in the game's own quest text.)
 				if short and #get > 33 then get = "Get " .. L.Brief(what, 29) end
-				return short and #get + #from > 33 and get or get .. from
+				-- (and with who drops it only when there's room to spare: "Get Ghostmaw's Fang from Ghostmaw" is 33 letters, wide ones, and
+				return short and #get + #from > 30 and get or get .. from
 			end
 			if s.part.kind == "v" then return "Buy " .. what end
 			return short and #what > 38 and #s.q.name < #what and s.q.name or what -- ("Sealed Company Request delivered to Hillsbrad council")
@@ -3352,6 +3664,7 @@ local function Around()
 		sizes = sizes + 1
 		if sizes >= 2 then
 			sizes = 0
+			L.because = "party changed"
 			return L.Make(nil, "hold")
 		end
 	else sizes = 0 end
@@ -3469,6 +3782,7 @@ function L.Make(done, how)
 		end
 		if trip then
 			if not (p and p.stops[1]) then return ns.Trip.Finish() end
+			p.how = "trip"
 			New(p)
 			plan, why = p, reason
 			if done then ns.Safe(done, p) end
@@ -3501,7 +3815,10 @@ function L.Make(done, how)
 		end
 		if p and not p.towned then ns.Safe(Errands, p) end
 		if how == "hold" and was then Hold(p, was) end
-		if p then New(p) end
+		if p then
+			p.how, p.because, L.because = how, L.because, nil
+			New(p)
+		end
 		plan, why = p, reason
 		if p and ns.char.loop then ns.char.loop.zone = p.zone end
 		if done then ns.Safe(done, p) end
@@ -3577,6 +3894,8 @@ function L.Adopt(r)
 		if q then p.left[#p.left + 1] = { q = q, why = q.dungeon and "dungeon" or q.elite and "elite" or "later", zone = (q.taker or q.giver or {}).m or p.zone, sec = 0 } end
 	end
 	ns.Safe(Errands, p)
+	p.how = "shared"
+	if ns.ListLog then ns.Safe(ns.ListLog.Made, p) end
 	if ns.char.loop then ns.char.loop.zone = p.zone end
 	if over and p.stops[1] then ns.Notify("Next loop: " .. L.Where(p), string.format("%d quests for all of you. The arrow is on the first stop.", p.quests), "Interface\\Icons\\INV_Misc_Map_01", "quests") end
 	Changed()
@@ -3695,8 +4014,11 @@ end
 function L.Skip(which)
 	local s = which or plan and plan.stops[1]
 	if not (s and plan) then return end
+	local gone = L.goneWhy or "click"
+	L.goneWhy = nil
 	if s.kind == "town" then -- not today
 		Log("skipped " .. s.work.errand.key, s.q.id, (s.travel or 0) + (s.sec or 0))
+		if ns.ListLog then ns.ListLog.Gone("t:" .. s.work.errand.key, 0, gone) end
 		ns.Errands.Wave(s.work.errand.key)
 		for i, o in ipairs(plan.stops) do if o == s then table.remove(plan.stops, i) break end end
 		if plan.stops[1] then FromHere(plan) end
@@ -3708,6 +4030,7 @@ function L.Skip(which)
 		return Check()
 	end
 	Log("skipped", s.q.id, (s.travel or 0) + (s.sec or 0))
+	if ns.ListLog then ns.ListLog.Gone(s.kind, s.q.id, gone) end
 	ns.Party.Skipped(s.q.id)
 	local keep = {}
 	local run = s.work and s.work.runs and s.work
@@ -3727,6 +4050,7 @@ function L.Drop(id, who)
 	for _, o in ipairs(plan.stops) do if o.q.id ~= id then keep[#keep + 1] = o else name = o.q.name end end
 	skipped[id] = true
 	if not name then return end
+	if ns.ListLog then ns.ListLog.Gone("quest", id, "mate") end
 	plan.stops = L.Orphans(keep, { [id] = true })
 	ns.Notify(who .. " skipped " .. name, "It's off the list for all of you. Quests page > Bring them back, if you want it after all.", "Interface\\Icons\\Ability_Rogue_Sprint", "quests")
 	Changed()
@@ -3753,7 +4077,7 @@ function L.Unskip(id, quiet) -- one of them, or all. quiet: without a new plan
 		skipped[id] = nil
 		if ns.char.loopSkips then ns.char.loopSkips[id] = nil end
 	else ns.char.loopSkips = nil end
-	if not quiet then L.Make(nil, "hold") end
+	if not quiet then L.because = "brought back" L.Make(nil, "hold") end
 end
 -- Dropped from your log (the clean-up page, or by hand): off the list, and not offered again. level: since when; the clean-up's own
 -- number means until you ask for them.
@@ -3806,6 +4130,7 @@ function L.Jump(h)
 	for _, s in ipairs(rest) do front[#front + 1] = s end
 	plan.stops = front
 	FromHere(plan)
+	plan.how = "this one next"
 	New(plan)
 	Changed()
 	return true
@@ -3895,6 +4220,7 @@ local function Extra(id)
 		if (InCombatLockdown and InCombatLockdown()) or (lastExtra and GetTime() - lastExtra < 60) then return ns.After(10, Go) end
 		extraAt, lastExtra = nil, GetTime()
 		Log("extra", id)
+		L.because = "took " .. id
 		L.Make(nil, "hold")
 	end
 	ns.After(6, Go)
@@ -3905,9 +4231,12 @@ L.Extra = Extra
 local soon = false
 -- What's left is a few things a long way off: no reason to go there before everything else has been looked at again.
 
+-- In company too, for the one who plans; the others get the new list from there.
+
+
 local function Leftovers()
 	local first = plan.stops[1]
-	if not first or plan.trip or plan.goal or ns.char.loopGoal or ns.Party.Shared() then return false end
+	if not first or plan.trip or plan.goal or ns.char.loopGoal or ns.Party.Follows() then return false end
 	if (first.travel or 0) < 180 and not first.leg then return false end
 	local sum = 0
 	for _, s in ipairs(plan.stops) do sum = sum + (s.travel or 0) + (s.sec or 0) end
@@ -3924,6 +4253,7 @@ function Check()
 			if ns.Trip.again then ns.Trip.again = nil ns.Trip.Changed() -- (it came up short: the rest has to be bought first)
 			elseif #plan.stops == 0 and not building then ns.Trip.Finish() elseif changed then FromHere(plan) Changed() end
 		elseif L.On() and not building and (#plan.stops == 0 or changed and Leftovers()) then
+			L.because = #plan.stops == 0 and "list done" or "leftovers far off"
 			L.Make(function(p)
 				if p and #p.stops > 0 then
 					ns.Notify("Next loop: " .. L.Where(p), string.format("%d quests, about %s, %s XP. The arrow is on the first stop.", p.quests, U.FormatDuration(p.seconds), U.Commas(p.xp + p.kills)), "Interface\\Icons\\INV_Misc_Map_01", "quests")
@@ -3951,6 +4281,13 @@ ns:On("QUEST_TURNED_IN", function(_, xp)
 	if l and l.on and U.AreNumbers(xp) then l.xp, l.quests = (l.xp or 0) + xp, (l.quests or 0) + 1 end
 	Check()
 end)
+-- A new home for your hearthstone, a flight path learned: that town stop is behind you there and then.
+
+
+
+ns:On("HEARTHSTONE_BOUND", function() Check() end)
+ns:On("MarchingOrders_Bind", function() Check() end)
+ns:On("TAXIMAP_OPENED", function() ns.After(1.2, Check) end) -- (a moment after the flight map has been read: Core/Flight.lua)
 -- You died twice where the list wants you: a new one without it, right away.
 
 function L.Fell()
@@ -3963,13 +4300,14 @@ function L.Fell()
 	end
 	if n < 2 then return false end
 	ns.Notify("Leaving that for later", string.format("You died there %d times. %s comes back when you're a level up.", n, s.q.name or "It"), "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01")
+	L.because = "died twice"
 	L.Make(nil, "hold")
 	return true
 end
 ns:On("PLAYER_DEAD", function() ns.After(3, L.Fell) end)
 
 -- A new level opens quests and makes others too easy: a new list, from the stop you're on.
-ns:On("PLAYER_LEVEL_UP", function() if L.On() then ns.After(8, function() L.Make(nil, "hold") end) end end)
+ns:On("PLAYER_LEVEL_UP", function() if L.On() then ns.After(8, function() L.because = "level up" L.Make(nil, "hold") end) end end)
 
 -- Time and XP while the planner is on, for the score.
 local lastXP, lastMax, lastLevel
@@ -4010,33 +4348,55 @@ end
 L.Clock = Clock
 
 -- The quest giver isn't there. You've been
-local met, near, nearFor, nearAt = {}, nil, 0, nil
-local function Met(unit) local ok, name = pcall(UnitName, unit) name = ok and U.SafeString(name) if name then met[name] = GetTime() end end
+-- takes the list on to the next. Without an answer it goes on by itself after three minutes of looking.
+do -- (in a block of its own, and its state in one table: this file is at the 200 names Lua gives one piece of code)
+local A = { ASK = 30, GIVE_UP = 180, met = {}, sec = 0 } -- seconds of looking; who was seen when; and: name, at, asked
+local function Met(unit) local ok, name = pcall(UnitName, unit) name = ok and U.SafeString(name) if name then A.met[name] = GetTime() end end
 for _, e in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE" }) do ns:On(e, function() Met("npc") end) end
 ns:On("NAME_PLATE_UNIT_ADDED", function(unit) if type(unit) == "string" then Met(unit) end end)
 ns:On("PLAYER_TARGET_CHANGED", function() Met("target") end)
 ns:On("UPDATE_MOUSEOVER_UNIT", function() Met("mouseover") end)
+local function Seen(name) local at = A.met[name] return at and GetTime() - at < 120 and GetTime() >= at or false end
+-- The list goes on without what this one gives: the quests it was, or nil when there's nothing of theirs to pick up any more.
+local function Without(name)
+	local gone, ids = {}, {}
+	for _, o in ipairs(L.On() and plan and not building and plan.stops or {}) do
+		if o.kind == "get" and o.q.giver and o.q.giver.name == name then gone[#gone + 1] = o ids[#ids + 1] = o.q.id end
+	end
+	if #gone == 0 then return nil end
+	if A.name == name then A.name, A.sec, A.asked = nil, 0, nil end
+	ns.db.absent = ns.db.absent or {}
+	for _, o in ipairs(gone) do ns.db.absent[o.q.id] = ns.PlayerLevel() L.goneWhy = "absent" L.Skip(o) end
+	return ids
+end
 function L.Absent()
 	local s = L.On() and plan and not building and plan.stops[1]
 	local who = s and s.kind == "get" and s.q.giver
 	local m, x, y = ns.GetPlayerMapPos()
 	local here = who and who.name and m and x and World(m, x, y)
 	if not here or here.c ~= s.at.c or U.Distance(here.x, here.y, s.at.x, s.at.y) > 25 or UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
-		or UnitAffectingCombat and UnitAffectingCombat("player") or UnitOnTaxi and UnitOnTaxi("player") then nearAt = nil return end
-	if near ~= who.name then near, nearFor, nearAt = who.name, 0, nil end
-	if GetTime() - (met[near] or -1e9) < 120 then nearFor = 0 return end
-	if nearAt and U.Distance(here.x, here.y, nearAt.x, nearAt.y) > 1 then nearFor = nearFor + 3 end
-	nearAt = here
-	if nearFor < 30 then return end
-	local gone, ids = {}, {}
-	for _, o in ipairs(plan.stops) do if o.kind == "get" and o.q.giver and o.q.giver.name == near then gone[#gone + 1] = o ids[#ids + 1] = o.q.id end end
-	local name = near
-	near, nearFor = nil, 0
-	ns.db.absent = ns.db.absent or {}
-	for _, o in ipairs(gone) do ns.db.absent[o.q.id] = ns.PlayerLevel() L.Skip(o) end
+		or UnitAffectingCombat and UnitAffectingCombat("player") or UnitOnTaxi and UnitOnTaxi("player") then A.at = nil return end
+	if A.name ~= who.name then A.name, A.sec, A.at, A.asked = who.name, 0, nil, nil end
+	if Seen(A.name) then A.sec, A.asked = 0, nil return end
+	if A.at and U.Distance(here.x, here.y, A.at.x, A.at.y) > 1 then A.sec = A.sec + 3 end
+	A.at = here
+	if A.sec < A.ASK then return end
+	local name = A.name
+	if A.sec < A.GIVE_UP then
+		if A.asked ~= name then
+			A.asked = name
+			ns.Notify("Can't find " .. name .. "?", "Could be upstairs, downstairs or indoors. Nobody there? Click here and your list goes on without this one.", nil, nil,
+				function() if not Seen(name) then Without(name) end end, 20)
+		end
+		return
+	end
+	local ids = Without(name)
+	A.name, A.sec, A.asked = nil, 0, nil
+	if not ids then return end
 	ns.Notify(name .. " isn't here", "Maybe later, after some other quest. Your list goes on without " .. (#ids == 1 and "it" or "them") .. ". Click: bring it back.", nil, "quests", function()
 		for _, id in ipairs(ids) do ns.db.absent[id] = nil L.Unskip(id) end
 	end)
+end
 end
 
 ns:On("MarchingOrders_Ready", function()
@@ -4080,6 +4440,7 @@ ns:On("MarchingOrders_Ready", function()
 		local function Again(tries)
 			if not (L.On() and plan) then return end
 			if not LogLoaded() and tries < 8 then return ns.After(3, function() Again(tries + 1) end) end
+			L.because = "login"
 			L.Make(nil, version == ns.version and (not ns.Road.On() and "look" or "hold") or nil)
 		end
 		ns.After(version == ns.version and 20 or 9, function() Again(0) end)

@@ -201,8 +201,13 @@ function C.List()
 	end
 	for _, e in ipairs(log) do
 		local j, go = judged.quests[e.id] or {}, false
+		local lacks = ns.Quests.Lacks(ns.Quests.Get(e.id))
 		e.ready = ns.QuestReady(e.id)
-		if e.ready then
+		--
+
+
+		if lacks then go, e.why = not e.ready, "needs " .. lacks .. ", and you don't have it"
+		elseif e.ready then
 			local xp = ns.Quests.XP(e.id)
 			e.why = xp > 0 and string.format("done: hand it in for %s XP", U.Commas(xp)) or "done: hand it in"
 		else go, e.why = Verdict(e, j, soon, goals, loop) end
